@@ -34,3 +34,31 @@ The machine-readable registry is maintained in [components.yml](components.yml).
 ## Ecosystem automation
 
 The subsystem is registered with [Fork-Sync-All](https://github.com/Interested-Deving-1896/fork-sync-all) for the `infra-core` profile. OSP/OOC mirror setup is managed centrally by the Fork-Sync-All mirror workflows; this repository does not independently push to downstream mirrors.
+
+## Architecture
+
+This repository is the subsystem-level integration registry and contract boundary for the Incus platform. It does not contain or vendor the implementations of its registered components.
+
+The current component graph is defined by [components.yml](components.yml):
+
+- **Incus Linux Toolkit** — Linux-specific Incus tooling and guest integration.
+- **Incus Waydroid Toolkit** — Android and Waydroid guest integration.
+- **Incus macOS Toolkit** — macOS-specific Incus tooling and integration.
+- **Incus Windows Toolkit** — Windows-specific Incus tooling and integration.
+- **Incus Image Server** — cross-platform Incus image publication and serving infrastructure.
+
+Incus is the common engine. Each component remains independently versioned and owns its implementation, platform-specific dependencies, packaging, and lifecycle. This repository owns the cross-component registry, compatibility contracts, and subsystem-level integration policy. A registry entry is not proof that a component currently passes an end-to-end integration test.
+
+## CI
+
+### Subsystem-specific validation
+
+The `Validate component registry` workflow checks `components.yml` on pushes and pull requests. It validates the YAML structure, required fields, schema version, unique component IDs and repository identifiers, and canonical `owner/name` repository references. It does not build the component repositories or claim that cross-platform guest images boot successfully.
+
+### Fork-Sync-All inherited automation
+
+This repository is registered with Fork-Sync-All's `infra-core` template profile. Its workflow directory therefore also contains shared automation for pull-request handling, configuration and workflow validation, README/documentation maintenance, token and quota monitoring, OTA, and other repository hygiene. Those workflows are inherited automation, not evidence of subsystem-specific build/test coverage. FSA-only validators must be guarded or adapted for this consumer so they do not assume the presence of Fork-Sync-All's own configuration and scripts.
+
+### Current validation boundary
+
+Automated component builds, cross-repository API compatibility tests, image publication tests, and VM boot tests are not yet established by this repository's component-registry workflow. They remain planned integration coverage and should be added as the component contracts become executable and testable.
