@@ -1,0 +1,53 @@
+name: Validate component registry
+
+on:
+  push:
+    paths:
+      - "components.yml"
+      - ".github/workflows/validate-components.yml"
+  pull_request:
+    paths:
+      - "components.yml"
+      - ".github/workflows/validate-components.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Validate components.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate component registry
+        run: |
+          ruby -e '
+            require "yaml"
+            path = "components.yml"
+            data = YAML.safe_load(File.read(path), permitted_classes: [], aliases: false)
+            abort "components.yml must be a mapping" unless data.is_a?(Hash)
+            abort "schema_version must be 1" unless data["schema_version"] == 1
+            subsystem = data["subsystem"]
+            abort "subsystem must define a name and repository" unless subsystem.is_a?(Hash) && subsystem["name"].is_a?(String) && subsystem["repository"].is_a?(String)
+            components = data["components"]
+            abort "components must be a non-empty array" unless components.is_a?(Array) && !components.empty?
+            required = %w[id name repository platform role]
+            ids = []
+            repos = []
+            components.each_with_index do |component, index|
+              abort "component #{index} must be a mapping" unless component.is_a?(Hash)
+              required.each do |field|
+                abort "component #{index} missing #{field}" unless component[field].is_a?(String) && !component[field].strip.empty?
+              end
+              abort "component #{index} has invalid repository (expected owner/name)" unless component["repository"].match?(/\A[^\/\s]+\/[^\/\s]+\z/)
+              ids << component["id"]
+              repos << component["repository"].downcase
+            end
+            abort "component IDs must be unique" unless ids.uniq.length == ids.length
+            abort "component repositories must be unique (case-insensitive)" unless repos.uniq.length == repos.length
+            puts "Validated #{components.length} component entries."
+          '
