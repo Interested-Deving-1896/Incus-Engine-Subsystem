@@ -17,6 +17,9 @@ dependency_policy:
     python: ">=3.11"
     immutable_source_commit: 80438b6f34f180c2a83a57c2bebca50a117cc948
     api_surface: initial-kim-incus-client-compatible
+    runtime_api_major: 1
+    runtime_api_minor: 0
+    capability_discovery: ies_incus_runtime.get_provider_metadata
   forbid_circular_dependency: true
   forbid_implicit_source_vendoring: true
   preserve_consumer_fallback_until_provider_is_shipped: true
