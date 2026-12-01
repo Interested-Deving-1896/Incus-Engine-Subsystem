@@ -12,10 +12,10 @@ dependency_policy:
   required_provider_artifact: ies-incus-runtime
   provider_package:
     name: ies-incus-runtime
-    version: 0.1.1
+    version: 0.1.2
     path: runtime/python
     python: ">=3.11"
-    immutable_source_commit: c3d021ed8e52c8919c7697f1212dc0846d50e956
+    immutable_source_commit: c374ba78afe382d6b64f306402a4cd817094acd3
     api_surface: initial-kim-incus-client-compatible
   forbid_circular_dependency: true
   forbid_implicit_source_vendoring: true
