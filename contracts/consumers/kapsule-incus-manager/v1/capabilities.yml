@@ -75,4 +75,4 @@ acceptance_gates:
   - KIM validates provider identity, runtime API major, and required capabilities before daemon startup; live Incus server compatibility remains a separate gate.
   - Initial regression tests cover remote selection, client lifecycle, and public API surface; operation-level contract tests remain required.
   - End-to-end tests exercise the KIM daemon through REST, D-Bus, CLI, and frontends.
-  - KIM fallback behavior is removed only after parity and migration tests pass.
+  - Keep the KIM compatibility facade and immutable IES pin until operation-level and frontend parity tests pass; do not introduce a divergent duplicate client implementation.
