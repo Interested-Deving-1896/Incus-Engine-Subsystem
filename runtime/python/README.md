@@ -24,7 +24,8 @@ await client.aclose()
 ```
 
 The client preserves the existing KIM Incus client method surface for the initial
-migration. Its public API is versioned independently from the IES consumer
+migration. `get_provider_metadata()` exposes the runtime API major/minor version
+and the capabilities implemented by this package. Its public API is versioned independently from the IES consumer
 capability contract. Consumers must retain a verified fallback until parity
 tests pass for the operations they use.
 
