@@ -1,0 +1,4 @@
+# Keep yamllint's standard rule set in advisory mode while preserving
+# parser errors as hard failures. Tighten individual rules as the repository
+# config inventory is normalized.
+extends: relaxed
