@@ -1,6 +1,6 @@
 name: Test IES Python Runtime
 
-on:
+'on':
   pull_request:
     paths:
       - "runtime/python/**"
