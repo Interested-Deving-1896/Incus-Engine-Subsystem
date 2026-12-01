@@ -357,8 +357,8 @@ jobs:
       - name: Detect Python test inventory
         id: test-inventory
         run: |
-          if [[ -d tests ]] && find tests -type f \\
-            \\( -name 'test_*.py' -o -name '*_test.py' \\) -print -quit | grep -q .; then
+          if [[ -d tests ]] && find tests -type f \
+            \( -name 'test_*.py' -o -name '*_test.py' \) -print -quit | grep -q .; then
             echo "available=true" >> "$GITHUB_OUTPUT"
           else
             echo "available=false" >> "$GITHUB_OUTPUT"
@@ -418,7 +418,7 @@ jobs:
         run: |
           mapfile -t config_files < <(find config -maxdepth 1 -type f \
             \( -name '*.yml' -o -name '*.yaml' \) | sort)
-          yamllint -c .yamllint.yml "\${config_files[@]}"
+          yamllint -c .yamllint.yml "${config_files[@]}"
 
       - name: Write summary
         if: always()
