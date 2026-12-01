@@ -55,7 +55,7 @@ class _RemoteConnection:
         resp = await self._http.request(method, path, **kwargs)
         try:
             data = resp.json()
-        except Exception:
+        except ValueError:
             resp.raise_for_status()
             return {}
         if resp.status_code >= 400:
