@@ -1,17 +1,6 @@
 name: Test IES Python Runtime
 
-'on':
-  pull_request:
-    paths:
-      - "runtime/python/**"
-      - "contracts/consumers/**"
-      - ".github/workflows/test-ies-runtime.yml"
-  push:
-    branches: [main]
-    paths:
-      - "runtime/python/**"
-      - "contracts/consumers/**"
-      - ".github/workflows/test-ies-runtime.yml"
+'on': pull_request
 
 permissions:
   contents: read
