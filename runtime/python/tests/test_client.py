@@ -1,0 +1,65 @@
+"""Regression tests for the IES Incus runtime client."""
+
+import asyncio
+from unittest.mock import AsyncMock, patch
+
+import pytest
+
+import ies_incus_runtime.client as client_module
+from ies_incus_runtime import IncusClient
+
+
+def make_client() -> IncusClient:
+    with patch.object(client_module, "_RemoteConnection", return_value=AsyncMock()):
+        return IncusClient(socket_path="/fake.sock")
+
+
+def test_default_remote_is_local() -> None:
+    client = make_client()
+    assert client._active == "local"
+    assert client.list_remote_names() == ["local"]
+
+
+def test_add_and_switch_remote() -> None:
+    client = make_client()
+    with patch.object(client_module, "_RemoteConnection", return_value=AsyncMock()):
+        client.add_remote("prod", url="https://prod.example.com")
+    client.set_remote("prod")
+    assert client._active == "prod"
+
+
+def test_unknown_remote_is_rejected() -> None:
+    client = make_client()
+    with pytest.raises(KeyError):
+        client.set_remote("missing")
+
+
+def test_local_remote_cannot_be_removed() -> None:
+    client = make_client()
+    with pytest.raises(ValueError):
+        client.remove_remote("local")
+
+
+def test_removing_active_remote_falls_back_to_local() -> None:
+    client = make_client()
+    with patch.object(client_module, "_RemoteConnection", return_value=AsyncMock()):
+        client.add_remote("temporary", url="https://temporary.example.com")
+    client.set_remote("temporary")
+    client.remove_remote("temporary")
+    assert client._active == "local"
+    assert "temporary" not in client.list_remote_names()
+
+
+def test_client_exports_stable_error_type() -> None:
+    from ies_incus_runtime import IncusError
+
+    assert issubclass(IncusError, Exception)
+
+
+@pytest.mark.asyncio
+async def test_close_closes_each_connection() -> None:
+    connection = AsyncMock()
+    with patch.object(client_module, "_RemoteConnection", return_value=connection):
+        client = IncusClient(socket_path="/fake.sock")
+    await client.aclose()
+    connection.aclose.assert_awaited_once()
