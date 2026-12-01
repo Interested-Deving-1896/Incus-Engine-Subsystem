@@ -73,3 +73,12 @@ async def test_close_closes_each_connection() -> None:
         client = IncusClient(socket_path="/fake.sock")
     await client.aclose()
     connection.aclose.assert_awaited_once()
+
+
+def test_remove_remote_closes_connection_outside_event_loop() -> None:
+    connection = AsyncMock()
+    with patch.object(client_module, "_RemoteConnection", return_value=connection):
+        client = IncusClient(socket_path="/fake.sock")
+    client.add_remote("temporary", url="https://temporary.example.com")
+    client.remove_remote("temporary")
+    connection.aclose.assert_awaited_once()
