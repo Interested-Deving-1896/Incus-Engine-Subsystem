@@ -2,14 +2,21 @@ schema_version: 1
 contract:
   id: ies.kapsule-incus_manager
   version: 1
-  status: architecture-contract
+  status: initial-runtime-provider-consumed
   provider_repository: Interested-Deving-1896/Incus-Engine-Subsystem
   consumer_repository: Interested-Deving-1896/kapsule-incus-manager
   direction: provider-to-consumer
 
 dependency_policy:
-  runtime_dependency_available: false
-  required_provider_artifact: versioned-ies-runtime-interface
+  runtime_dependency_available: true
+  required_provider_artifact: ies-incus-runtime
+  provider_package:
+    name: ies-incus-runtime
+    version: 0.1.0
+    path: runtime/python
+    python: ">=3.11"
+    immutable_source_commit: 2d785d4bd7beafec596e4fa03e777542aae4d91f
+    api_surface: initial-kim-incus-client-compatible
   forbid_circular_dependency: true
   forbid_implicit_source_vendoring: true
   preserve_consumer_fallback_until_provider_is_shipped: true
@@ -17,35 +24,35 @@ dependency_policy:
 capabilities:
   incus_connection:
     purpose: Establish and inspect local or remote Incus connections.
-    provider_status: not-yet-published
+    provider_status: initial-runtime-published
     consumer_current_state: implemented-in-kim
   instance_lifecycle:
     purpose: Create, inspect, start, stop, restart, and delete instances.
-    provider_status: not-yet-published
+    provider_status: initial-runtime-published
     consumer_current_state: implemented-in-kim
   instance_exec_and_files:
     purpose: Execute guest commands and transfer files.
-    provider_status: not-yet-published
+    provider_status: initial-runtime-published
     consumer_current_state: implemented-in-kim
   images:
     purpose: Discover, pull, publish, and manage Incus images.
-    provider_status: image-server-component-registered-no-stable-client-contract
+    provider_status: incus-image-api-client-published-image-server-contract-pending
     consumer_current_state: implemented-in-kim
   networks_storage_profiles_projects:
     purpose: Manage Incus networking, storage, profiles, and projects.
-    provider_status: not-yet-published
+    provider_status: initial-runtime-published
     consumer_current_state: implemented-in-kim
   events_and_operations:
     purpose: Stream Incus events and inspect asynchronous operations.
-    provider_status: not-yet-published
+    provider_status: initial-runtime-published
     consumer_current_state: implemented-in-kim
   host_capabilities:
     purpose: Discover host resources and platform-specific capabilities.
-    provider_status: platform-toolkit-contracts-pending
+    provider_status: incus-host-resources-api-published-platform-specific-probes-pending
     consumer_current_state: partially-implemented-in-kim
 
 compatibility:
-  versioning: semantic-versioning-required-before-runtime-adoption
+  versioning: immutable-commit-pinning-for-0.x; semantic-versioned-release-required-before-production
   breaking_change_policy: increment-major-contract-version
   additive_change_policy: increment-minor-contract-version
   patch_change_policy: backward-compatible-fixes-only
@@ -60,9 +67,9 @@ compatibility:
     - retain compatibility tests for supported consumers
 
 acceptance_gates:
-  - IES publishes a versioned runtime interface and installable/discoverable artifact.
-  - KIM implements an adapter against that interface.
-  - KIM verifies provider and capability compatibility at startup.
-  - Contract tests cover supported operations and error behavior.
+  - IES publishes an installable runtime package; initial package is 0.1.0 and commit-pinned.
+  - KIM consumes the package through a compatibility facade while retaining its existing import path.
+  - KIM adds explicit provider-version and capability negotiation before production promotion.
+  - Initial regression tests cover remote selection, client lifecycle, and public API surface; operation-level contract tests remain required.
   - End-to-end tests exercise the KIM daemon through REST, D-Bus, CLI, and frontends.
   - KIM fallback behavior is removed only after parity and migration tests pass.
