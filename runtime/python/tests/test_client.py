@@ -82,3 +82,13 @@ def test_remove_remote_closes_connection_outside_event_loop() -> None:
         client.add_remote("temporary", url="https://temporary.example.com")
         client.remove_remote("temporary")
     connection.aclose.assert_awaited_once()
+
+
+def test_provider_metadata_is_versioned_and_machine_readable() -> None:
+    from ies_incus_runtime import get_provider_metadata
+
+    metadata = get_provider_metadata()
+    assert metadata["provider_id"] == "ies-incus-runtime"
+    assert metadata["runtime_api_major"] == 1
+    assert "instance_lifecycle" in metadata["capabilities"]
+    assert "events_and_operations" in metadata["capabilities"]
