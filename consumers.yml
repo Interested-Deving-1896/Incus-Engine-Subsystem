@@ -6,7 +6,7 @@ consumers:
     role: User-facing Incus management application
     relationship: downstream-consumer
     contract: contracts/consumers/kapsule-incus-manager/v1/capabilities.yml
-    integration_status: contract-defined
+    integration_status: initial-runtime-consumed-and-startup-validated
     runtime_provider_status: initial-runtime-consumed-with-startup-capability-negotiation
     supported_surfaces:
       - daemon
