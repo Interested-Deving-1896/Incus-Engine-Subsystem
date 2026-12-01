@@ -7,7 +7,7 @@ consumers:
     relationship: downstream-consumer
     contract: contracts/consumers/kapsule-incus-manager/v1/capabilities.yml
     integration_status: contract-defined
-    runtime_provider_status: initial-python-runtime-published-and-consumed
+    runtime_provider_status: initial-runtime-consumed-with-startup-capability-negotiation
     supported_surfaces:
       - daemon
       - rest-api
