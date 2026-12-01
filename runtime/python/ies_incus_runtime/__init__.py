@@ -3,4 +3,4 @@
 from .client import IncusClient, IncusError
 
 __all__ = ["IncusClient", "IncusError"]
-__version__ = "0.1.0"
+__version__ = "0.1.1"
