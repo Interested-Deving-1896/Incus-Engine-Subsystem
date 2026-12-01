@@ -62,3 +62,17 @@ consumed by KIM, compatibility is checked at startup, contract tests pass, and
 the same supported operations are verified through KIM's daemon and all
 supported frontends. Until then the relationship is registered and contract-
 defined, not a completed runtime dependency.
+
+
+## Initial runtime implementation
+
+IES now publishes `ies-incus-runtime` as a Python package under
+`runtime/python`. KIM consumes the package from an immutable IES commit and
+keeps its existing `kim.incus.client` import path as a compatibility facade.
+The first release preserves the pre-existing KIM Incus client API surface.
+
+The provider is intentionally marked as an initial runtime, not a complete
+cross-platform engine API. Explicit capability/version negotiation,
+operation-level contract tests, image-server integration, platform-specific
+host capability providers, and frontend parity remain follow-up acceptance
+gates.
