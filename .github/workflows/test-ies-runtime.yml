@@ -1,0 +1,48 @@
+name: Test IES Python Runtime
+
+on:
+  pull_request:
+    paths:
+      - "runtime/python/**"
+      - "contracts/consumers/**"
+      - ".github/workflows/test-ies-runtime.yml"
+  push:
+    branches: [main]
+    paths:
+      - "runtime/python/**"
+      - "contracts/consumers/**"
+      - ".github/workflows/test-ies-runtime.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ies-python-runtime-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Harden runner
+        uses: step-security/harden-runner@dc2769bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:step-security/harden-runner@v2
+        with:
+          egress-policy: audit
+          disable-sudo: false
+      - name: Check out source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
+      - name: Install runtime and test dependencies
+        working-directory: runtime/python
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -e ".[dev]" build
+      - name: Run runtime regression tests
+        working-directory: runtime/python
+        run: python3 -m pytest -q
+      - name: Lint runtime package
+        working-directory: runtime/python
+        run: python3 -m ruff check ies_incus_runtime tests
+      - name: Build wheel
+        working-directory: runtime/python
+        run: python3 -m build --wheel
