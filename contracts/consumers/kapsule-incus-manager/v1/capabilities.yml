@@ -12,10 +12,10 @@ dependency_policy:
   required_provider_artifact: ies-incus-runtime
   provider_package:
     name: ies-incus-runtime
-    version: 0.1.2
+    version: 0.1.3
     path: runtime/python
     python: ">=3.11"
-    immutable_source_commit: c374ba78afe382d6b64f306402a4cd817094acd3
+    immutable_source_commit: 80438b6f34f180c2a83a57c2bebca50a117cc948
     api_surface: initial-kim-incus-client-compatible
   forbid_circular_dependency: true
   forbid_implicit_source_vendoring: true
@@ -69,7 +69,7 @@ compatibility:
 acceptance_gates:
   - IES publishes an installable runtime package; initial package is 0.1.0 and commit-pinned.
   - KIM consumes the package through a compatibility facade while retaining its existing import path.
-  - KIM adds explicit provider-version and capability negotiation before production promotion.
+  - KIM validates provider identity, runtime API major, and required capabilities before daemon startup; live Incus server compatibility remains a separate gate.
   - Initial regression tests cover remote selection, client lifecycle, and public API surface; operation-level contract tests remain required.
   - End-to-end tests exercise the KIM daemon through REST, D-Bus, CLI, and frontends.
   - KIM fallback behavior is removed only after parity and migration tests pass.
