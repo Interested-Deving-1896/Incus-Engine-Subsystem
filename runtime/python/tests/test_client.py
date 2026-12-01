@@ -1,6 +1,5 @@
 """Regression tests for the IES Incus runtime client."""
 
-import asyncio
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -54,6 +53,17 @@ def test_client_exports_stable_error_type() -> None:
     from ies_incus_runtime import IncusError
 
     assert issubclass(IncusError, Exception)
+
+
+def test_public_incus_api_surface_is_available() -> None:
+    required = {
+        "list_instances", "create_instance", "delete_instance",
+        "change_instance_state", "exec_instance", "push_file", "pull_file",
+        "list_images", "list_networks", "list_storage_pools",
+        "list_profiles", "list_projects", "list_operations",
+        "stream_events", "get_host_resources",
+    }
+    assert required.issubset(set(dir(IncusClient)))
 
 
 @pytest.mark.asyncio
