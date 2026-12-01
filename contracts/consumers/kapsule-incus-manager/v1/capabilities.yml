@@ -1,0 +1,68 @@
+schema_version: 1
+contract:
+  id: ies.kapsule-incus_manager
+  version: 1
+  status: architecture-contract
+  provider_repository: Interested-Deving-1896/Incus-Engine-Subsystem
+  consumer_repository: Interested-Deving-1896/kapsule-incus-manager
+  direction: provider-to-consumer
+
+dependency_policy:
+  runtime_dependency_available: false
+  required_provider_artifact: versioned-ies-runtime-interface
+  forbid_circular_dependency: true
+  forbid_implicit_source_vendoring: true
+  preserve_consumer_fallback_until_provider_is_shipped: true
+
+capabilities:
+  incus_connection:
+    purpose: Establish and inspect local or remote Incus connections.
+    provider_status: not-yet-published
+    consumer_current_state: implemented-in-kim
+  instance_lifecycle:
+    purpose: Create, inspect, start, stop, restart, and delete instances.
+    provider_status: not-yet-published
+    consumer_current_state: implemented-in-kim
+  instance_exec_and_files:
+    purpose: Execute guest commands and transfer files.
+    provider_status: not-yet-published
+    consumer_current_state: implemented-in-kim
+  images:
+    purpose: Discover, pull, publish, and manage Incus images.
+    provider_status: image-server-component-registered-no-stable-client-contract
+    consumer_current_state: implemented-in-kim
+  networks_storage_profiles_projects:
+    purpose: Manage Incus networking, storage, profiles, and projects.
+    provider_status: not-yet-published
+    consumer_current_state: implemented-in-kim
+  events_and_operations:
+    purpose: Stream Incus events and inspect asynchronous operations.
+    provider_status: not-yet-published
+    consumer_current_state: implemented-in-kim
+  host_capabilities:
+    purpose: Discover host resources and platform-specific capabilities.
+    provider_status: platform-toolkit-contracts-pending
+    consumer_current_state: partially-implemented-in-kim
+
+compatibility:
+  versioning: semantic-versioning-required-before-runtime-adoption
+  breaking_change_policy: increment-major-contract-version
+  additive_change_policy: increment-minor-contract-version
+  patch_change_policy: backward-compatible-fixes-only
+  consumer_must:
+    - declare the contract version it implements
+    - reject unsupported major versions
+    - report unavailable optional capabilities explicitly
+    - avoid silently substituting incompatible behavior
+  provider_must:
+    - publish machine-readable capability metadata
+    - document supported Incus versions and host platforms
+    - retain compatibility tests for supported consumers
+
+acceptance_gates:
+  - IES publishes a versioned runtime interface and installable/discoverable artifact.
+  - KIM implements an adapter against that interface.
+  - KIM verifies provider and capability compatibility at startup.
+  - Contract tests cover supported operations and error behavior.
+  - End-to-end tests exercise the KIM daemon through REST, D-Bus, CLI, and frontends.
+  - KIM fallback behavior is removed only after parity and migration tests pass.
