@@ -1,0 +1,22 @@
+schema_version: 1
+consumers:
+  - id: kapsule-incus-manager
+    name: Kapsule Incus Manager
+    repository: Interested-Deving-1896/kapsule-incus-manager
+    role: User-facing Incus management application
+    relationship: downstream-consumer
+    contract: contracts/consumers/kapsule-incus-manager/v1/capabilities.yml
+    integration_status: contract-defined
+    runtime_provider_status: not-yet-published
+    supported_surfaces:
+      - daemon
+      - rest-api
+      - dbus
+      - cli
+      - desktop-ui
+      - web-ui
+    rules:
+      - IES is authoritative for shared subsystem contracts and registered component capabilities.
+      - KIM remains independently owned and independently released.
+      - IES must not depend on KIM.
+      - Runtime dependencies may be declared only after a versioned provider interface is published.
