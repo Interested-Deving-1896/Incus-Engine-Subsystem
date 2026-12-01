@@ -112,7 +112,12 @@ class IncusClient:
             self._active = "local"
         conn = self._remotes.pop(name, None)
         if conn:
-            asyncio.ensure_future(conn.aclose())
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                asyncio.run(conn.aclose())
+            else:
+                loop.create_task(conn.aclose())
 
     def set_remote(self, name: str) -> None:
         if name not in self._remotes:
