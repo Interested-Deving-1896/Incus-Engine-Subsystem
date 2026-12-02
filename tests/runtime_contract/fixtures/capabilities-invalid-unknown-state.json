@@ -1,0 +1,13 @@
+{
+  "contract_version": "1.0.0",
+  "provider_id": "incus-local",
+  "issued_at": "2026-12-02T12:00:00Z",
+  "expires_at": "2026-12-02T12:05:00Z",
+  "capabilities": [
+    {
+      "operation_id": "instances.create",
+      "state": "enabled",
+      "scope": "ies.instances.create"
+    }
+  ]
+}
