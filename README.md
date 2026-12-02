@@ -16,6 +16,14 @@ This repository is the integration and architecture entry point for the Incus pl
 
 The machine-readable registry is maintained in [components.yml](components.yml).
 
+### Registered consumers
+
+| Consumer | Scope | Relationship |
+|---|---|---|
+| [btrfs-dwarfs-framework](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework) | BDFS filesystem workspaces, snapshots, DwarFS archives and IncusOS integration | Optional, contract-first consumer; runtime delegation remains disabled until a versioned IES API and conformance tests are published. |
+
+The BDFS consumer boundary is documented in [docs/integrations/bdfs.md](docs/integrations/bdfs.md). A consumer registration records architecture and ownership; it does not itself expose or authorize runtime operations.
+
 ## Integration principles
 
 - **Repository ownership stays explicit.** Each component repository remains independently versioned and is the source of truth for its implementation.
