@@ -18,7 +18,7 @@ The machine-readable registry is maintained in [components.yml](components.yml).
 
 ## Runtime contract
 
-IES publishes a draft, versioned [Runtime Contract v1](docs/runtime-contract-v1.md), including machine-readable JSON Schemas and positive/negative fixtures. It defines capability discovery, operation boundaries, transport and authorization requirements, idempotency, cancellation, stable errors, evidence and consumer fallback behavior.
+IES publishes a draft, versioned [Runtime Contract v1.0.0](docs/runtime-contract-v1.md), including machine-readable JSON Schemas and positive/negative fixtures. It defines capability discovery, operation boundaries, transport and authorization requirements, idempotency, cancellation, stable errors, evidence and consumer fallback behavior.
 
 **Important:** this is a contract and conformance-test foundation, not a running provider. No runtime endpoint, provider implementation, or production conformance is currently claimed. BDFS, KIM and other consumers must remain in advisory/fallback mode until an exact-version provider is implemented and independently verified.
 
