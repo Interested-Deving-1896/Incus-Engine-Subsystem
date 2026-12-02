@@ -80,5 +80,6 @@
       "type": "string",
       "format": "date-time"
     }
-  }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/runtime-descriptor.schema.json"
 }
