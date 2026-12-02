@@ -92,3 +92,70 @@ def test_provider_metadata_is_versioned_and_machine_readable() -> None:
     assert metadata["runtime_api_major"] == 1
     assert "instance_lifecycle" in metadata["capabilities"]
     assert "events_and_operations" in metadata["capabilities"]
+
+
+@pytest.mark.asyncio
+async def test_remote_request_returns_incus_metadata() -> None:
+    response = AsyncMock()
+    response.status_code = 200
+    response.json.return_value = {"type": "sync", "metadata": {"name": "demo"}}
+    http = AsyncMock()
+    http.request.return_value = response
+    with patch.object(client_module.httpx, "AsyncClient", return_value=http):
+        connection = client_module._RemoteConnection(
+            "test", url="https://incus.example.test"
+        )
+    result = await connection.request("GET", "/1.0/instances/demo")
+    assert result == {"name": "demo"}
+    http.request.assert_awaited_once_with("GET", "/1.0/instances/demo")
+
+
+@pytest.mark.asyncio
+async def test_remote_request_raises_typed_error_for_incus_api_failure() -> None:
+    response = AsyncMock()
+    response.status_code = 403
+    response.json.return_value = {
+        "type": "error",
+        "error": "not authorized",
+        "error_code": 403,
+    }
+    http = AsyncMock()
+    http.request.return_value = response
+    with patch.object(client_module.httpx, "AsyncClient", return_value=http):
+        connection = client_module._RemoteConnection(
+            "test", url="https://incus.example.test"
+        )
+    with pytest.raises(client_module.IncusError, match="not authorized") as error:
+        await connection.request("GET", "/1.0/instances")
+    assert error.value.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_remote_request_handles_non_json_success_response() -> None:
+    response = AsyncMock()
+    response.status_code = 200
+    response.json.side_effect = ValueError("not JSON")
+    response.raise_for_status = AsyncMock()
+    http = AsyncMock()
+    http.request.return_value = response
+    with patch.object(client_module.httpx, "AsyncClient", return_value=http):
+        connection = client_module._RemoteConnection(
+            "test", url="https://incus.example.test"
+        )
+    assert await connection.request("GET", "/1.0/instances/demo/logs") == {}
+    response.raise_for_status.assert_called_once_with()
+
+
+@pytest.mark.asyncio
+async def test_remote_request_propagates_http_transport_failures() -> None:
+    http = AsyncMock()
+    http.request.side_effect = client_module.httpx.ConnectError(
+        "connection refused"
+    )
+    with patch.object(client_module.httpx, "AsyncClient", return_value=http):
+        connection = client_module._RemoteConnection(
+            "test", url="https://incus.example.test"
+        )
+    with pytest.raises(client_module.httpx.ConnectError, match="connection refused"):
+        await connection.request("GET", "/1.0")
+
