@@ -54,5 +54,6 @@
         }
       }
     }
-  }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/error.schema.json"
 }
