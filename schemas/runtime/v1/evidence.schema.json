@@ -94,5 +94,6 @@
         }
       }
     }
-  }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/evidence.schema.json"
 }
