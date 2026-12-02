@@ -46,10 +46,11 @@
       "format": "date-time"
     },
     "evidence": {
-      "$ref": "evidence.schema.json"
+      "$ref": "https://ies.invalid/schemas/runtime/v1/evidence.schema.json"
     },
     "error": {
-      "$ref": "error.schema.json"
+      "$ref": "https://ies.invalid/schemas/runtime/v1/error.schema.json"
     }
-  }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/operation-response.schema.json"
 }
