@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "IES Operation Response v1",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "required": [
     "contract_version",
     "request_id",
@@ -52,5 +52,41 @@
       "$ref": "https://ies.invalid/schemas/runtime/v1/error.schema.json"
     }
   },
-  "$id": "https://ies.invalid/schemas/runtime/v1/operation-response.schema.json"
+  "$id": "https://ies.invalid/schemas/runtime/v1/operation-response.schema.json",
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "succeeded"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "evidence"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "failed"
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "error"
+        ]
+      }
+    }
+  ]
 }
