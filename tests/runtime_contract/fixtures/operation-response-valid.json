@@ -1,0 +1,25 @@
+{
+  "contract_version": "1.0.0",
+  "request_id": "550e8400-e29b-41d4-a716-446655440000",
+  "operation_id": "instances.inspect",
+  "state": "succeeded",
+  "submitted_at": "2026-12-02T12:00:00Z",
+  "completed_at": "2026-12-02T12:00:02Z",
+  "evidence": {
+    "evidence_id": "incus-readback-001",
+    "provider_id": "incus-local",
+    "request_id": "550e8400-e29b-41d4-a716-446655440000",
+    "operation_id": "instances.inspect",
+    "observed_at": "2026-12-02T12:00:02Z",
+    "resource": {
+      "kind": "instance",
+      "reference": "default/test-guest"
+    },
+    "result_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "verification": {
+      "method": "incus-api-readback",
+      "reference": "incus://local1/default/instances/test-guest",
+      "verified_at": "2026-12-02T12:00:02Z"
+    }
+  }
+}

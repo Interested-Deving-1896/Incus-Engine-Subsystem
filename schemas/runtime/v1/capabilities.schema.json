@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IES Capabilities v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "contract_version",
+    "provider_id",
+    "issued_at",
+    "expires_at",
+    "capabilities"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "provider_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "operation_id",
+          "state",
+          "scope"
+        ],
+        "properties": {
+          "operation_id": {
+            "enum": [
+              "images.resolve",
+              "images.publish",
+              "instances.inspect",
+              "instances.create",
+              "instances.start",
+              "instances.stop",
+              "instances.delete"
+            ]
+          },
+          "state": {
+            "enum": [
+              "supported",
+              "unavailable",
+              "unsupported",
+              "degraded",
+              "unknown"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "constraints": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "uniqueItems": true
+    }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/capabilities.schema.json"
+}
