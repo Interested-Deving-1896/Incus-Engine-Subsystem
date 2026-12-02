@@ -100,6 +100,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       managed: ${{ steps.fsa.outputs.managed }}
+      run_fsa_validators: ${{ steps.fsa.outputs.run_fsa_validators }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
@@ -120,17 +121,27 @@ jobs:
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
           source scripts/includes/fsa-mode.sh
-          if fsa_is_managed; then
+          # FSA-owned configuration validators belong to the canonical FSA
+          # control plane. infra-core consumers (including IES) validate their
+          # own contracts and must not execute FSA-only scripts/configuration.
+          if [[ "${GITHUB_REPOSITORY:-}" == "Interested-Deving-1896/fork-sync-all" ]]; then
+            echo "managed=false" >> "$GITHUB_OUTPUT"
+            echo "run_fsa_validators=true" >> "$GITHUB_OUTPUT"
+            echo "Canonical FSA control plane — run FSA-owned validators."
+          elif fsa_is_managed; then
             echo "managed=true" >> "$GITHUB_OUTPUT"
+            echo "run_fsa_validators=false" >> "$GITHUB_OUTPUT"
+            echo "FSA-managed consumer — FSA-owned validators run centrally; local FSA validator suite is not applicable."
           else
             echo "managed=false" >> "$GITHUB_OUTPUT"
-            echo "Autonomous mode — fork-sync-all-specific validators will be skipped."
+            echo "run_fsa_validators=false" >> "$GITHUB_OUTPUT"
+            echo "Autonomous consumer — FSA-owned validators are not part of this repository contract."
           fi
 
   validate-gitlab-subgroups:
     name: Validate gitlab-subgroups.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -156,7 +167,7 @@ jobs:
   validate-live-chain-manifest:
     name: Validate live-chain admission manifest
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -180,7 +191,7 @@ jobs:
   validate-workflow-guards:
     name: Validate workflow guards and GitLab CI refs
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -213,7 +224,7 @@ jobs:
   validate-registered-imports:
     name: Validate registered-imports.json
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -237,7 +248,7 @@ jobs:
   validate-cost-profiles:
     name: Validate workflow-cost-profiles.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -261,7 +272,7 @@ jobs:
   validate-agent-budget:
     name: Validate agent-budget.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -285,7 +296,7 @@ jobs:
   validate-priority-tiers:
     name: Validate workflow-priority-tiers.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -309,7 +320,7 @@ jobs:
   validate-template-config:
     name: Validate template-manifest.yml and template-consumers.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.run_fsa_validators == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -352,7 +363,7 @@ jobs:
             ${{ runner.os }}-pip-
 
       - name: Install pytest
-        run: pip install pytest --quiet
+        run: pip install pytest 'jsonschema>=4.23,<5' --quiet
 
       - name: Detect Python test inventory
         id: test-inventory
