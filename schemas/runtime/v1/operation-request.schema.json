@@ -57,5 +57,6 @@
       "maxLength": 128,
       "pattern": "^[A-Za-z0-9._:-]+$"
     }
-  }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/operation-request.schema.json"
 }
