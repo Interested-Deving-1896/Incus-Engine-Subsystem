@@ -1,6 +1,6 @@
 # Incus Engine Subsystem
 
-A Linux, Android, macOS, and Windows Incus-based guest operating-system framework.
+A Linux, Android, macOS, and Windows Incus-based guest-operating-system framework.
 
 This repository is the integration and architecture entry point for the Incus platform components. Component implementations remain in their own repositories; this subsystem records their relationship and provides a stable place for cross-component architecture, integration contracts, and end-to-end validation.
 
@@ -16,6 +16,12 @@ This repository is the integration and architecture entry point for the Incus pl
 
 The machine-readable registry is maintained in [components.yml](components.yml).
 
+## Runtime contract
+
+IES publishes a draft, versioned [Runtime Contract v1](docs/runtime-contract-v1.md), including machine-readable JSON Schemas and positive/negative fixtures. It defines capability discovery, operation boundaries, transport and authorization requirements, idempotency, cancellation, stable errors, evidence and consumer fallback behavior.
+
+**Important:** this is a contract and conformance-test foundation, not a running provider. No runtime endpoint, provider implementation, or production conformance is currently claimed. BDFS, KIM and other consumers must remain in advisory/fallback mode until an exact-version provider is implemented and independently verified.
+
 ## Integration principles
 
 - **Repository ownership stays explicit.** Each component repository remains independently versioned and is the source of truth for its implementation.
@@ -26,10 +32,11 @@ The machine-readable registry is maintained in [components.yml](components.yml).
 
 ## Planned integration work
 
-1. Define versioned interfaces between the platform toolkits and image infrastructure.
-2. Add a compatibility matrix covering Incus versions, host platforms, guest targets, and image formats.
-3. Add cross-repository integration checks and release coordination.
-4. Document the build, image publication, provisioning, and guest lifecycle paths end-to-end.
+1. Implement provider discovery and operation handlers against Runtime Contract v1.
+2. Add provider-side authorization, idempotency, cancellation and independent readback.
+3. Add exact-version consumer adapters and cross-repository conformance tests for BDFS and KIM.
+4. Add a compatibility matrix covering Incus versions, host platforms, guest targets, and image formats.
+5. Document the build, image publication, provisioning, and guest lifecycle paths end-to-end.
 
 ## Ecosystem automation
 
