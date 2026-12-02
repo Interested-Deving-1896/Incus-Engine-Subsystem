@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 
 from jsonschema import Draft202012Validator, FormatChecker
+from referencing import Registry, Resource
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA_DIR = ROOT / "schemas" / "runtime" / "v1"
@@ -63,3 +64,15 @@ def test_operation_allowlist_excludes_host_mutation():
     assert "instances.create" in operations
     assert "host.execute" not in operations
     assert "host.reconfigure" not in operations
+
+
+def test_operation_response_resolves_evidence_schema_and_readback_fixture():
+    schemas = [load_json(path) for path in SCHEMA_DIR.glob("*.schema.json")]
+    registry = Registry().with_resources(
+        (schema["$id"], Resource.from_contents(schema)) for schema in schemas
+    )
+    response_schema = load_json(SCHEMA_DIR / "operation-response.schema.json")
+    validator = Draft202012Validator(
+        response_schema, registry=registry, format_checker=FormatChecker()
+    )
+    validator.validate(load_json(FIXTURE_DIR / "operation-response-valid.json"))
