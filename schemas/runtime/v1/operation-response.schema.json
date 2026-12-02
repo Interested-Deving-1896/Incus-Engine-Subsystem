@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IES Operation Response v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "request_id",
+    "operation_id",
+    "state"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "request_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "operation_id": {
+      "enum": [
+        "images.resolve",
+        "images.publish",
+        "instances.inspect",
+        "instances.create",
+        "instances.start",
+        "instances.stop",
+        "instances.delete"
+      ]
+    },
+    "state": {
+      "enum": [
+        "accepted",
+        "running",
+        "succeeded",
+        "failed",
+        "cancelled"
+      ]
+    },
+    "submitted_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "evidence": {
+      "$ref": "evidence.schema.json"
+    },
+    "error": {
+      "$ref": "error.schema.json"
+    }
+  }
+}
