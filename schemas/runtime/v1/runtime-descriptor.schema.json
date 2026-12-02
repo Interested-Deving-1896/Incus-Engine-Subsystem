@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "IES Runtime Descriptor v1",
   "type": "object",
-  "additionalProperties": false,
+  "additionalProperties": true,
   "required": [
     "contract_version",
     "provider_id",
@@ -65,7 +65,53 @@
           "peer_credentials_required": {
             "type": "boolean"
           }
-        }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "https-json"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "tls_required"
+              ],
+              "properties": {
+                "tls_required": {
+                  "const": true
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "unix-domain-socket-json"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "peer_credentials_required"
+              ],
+              "properties": {
+                "peer_credentials_required": {
+                  "const": true
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "documentation_url": {
