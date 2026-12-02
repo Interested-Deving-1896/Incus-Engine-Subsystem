@@ -73,5 +73,6 @@
       },
       "uniqueItems": true
     }
-  }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/capabilities.schema.json"
 }
