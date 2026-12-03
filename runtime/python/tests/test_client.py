@@ -94,6 +94,29 @@ def test_provider_metadata_is_versioned_and_machine_readable() -> None:
     assert "events_and_operations" in metadata["capabilities"]
 
 
+def test_remote_tls_verification_defaults_to_system_trust() -> None:
+    with patch.object(client_module.httpx, "AsyncClient") as async_client:
+        client_module._RemoteConnection("secure", url="https://incus.example.test")
+    assert async_client.call_args.kwargs["verify"] is True
+
+
+def test_remote_tls_verification_accepts_explicit_ca_bundle() -> None:
+    with patch.object(client_module.httpx, "AsyncClient") as async_client:
+        client_module._RemoteConnection(
+            "secure", url="https://incus.example.test", tls_ca="/etc/ssl/incus-ca.pem"
+        )
+    assert async_client.call_args.kwargs["verify"] == "/etc/ssl/incus-ca.pem"
+
+
+def test_remote_requires_client_certificate_and_key_together() -> None:
+    with patch.object(client_module.httpx, "AsyncClient") as async_client:
+        with pytest.raises(ValueError, match="Both tls_cert and tls_key"):
+            client_module._RemoteConnection(
+                "secure", url="https://incus.example.test", tls_cert="/tmp/client.crt"
+            )
+    async_client.assert_not_called()
+
+
 @pytest.mark.asyncio
 async def test_remote_request_returns_incus_metadata() -> None:
     response = Mock()
