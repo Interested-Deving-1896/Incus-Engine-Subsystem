@@ -18,12 +18,12 @@ import sqlite3
 import stat
 import sys
 import threading
-import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler
 from pathlib import Path
-from urllib.parse import quote, urlencode, urlsplit
+from contextlib import contextmanager
+from urllib.parse import quote, urlencode
 
 CONTRACT = "1.0.0"
 PROVIDER_ID = "incus-local"
@@ -143,10 +143,18 @@ class RuntimeProvider:
                 UNIQUE(principal_uid, idempotency_key)
             )""")
 
+    @contextmanager
     def _db(self):
         db = sqlite3.connect(self.database, timeout=10)
         db.row_factory = sqlite3.Row
-        return db
+        try:
+            yield db
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        finally:
+            db.close()
 
     def descriptor(self):
         now = datetime.now(timezone.utc)
@@ -293,7 +301,7 @@ class RuntimeProvider:
     def cancel_operation(self, request_id, uid):
         result = self.get_operation(request_id, uid)
         if result["state"] in ("succeeded", "failed", "cancelled"):
-            raise ProviderError("OPERATION_CANCELLED", "Operation has already completed; it cannot be cancelled", 409)
+            raise ProviderError("RESOURCE_CONFLICT", "Operation has already completed; it cannot be cancelled", 409)
         raise ProviderError("PROVIDER_UNAVAILABLE", "No cancellable operation is active", 409)
 
 
