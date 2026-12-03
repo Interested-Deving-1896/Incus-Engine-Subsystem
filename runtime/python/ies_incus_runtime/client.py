@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import ssl
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -48,10 +49,11 @@ class _RemoteConnection:
             if bool(tls_cert) != bool(tls_key):
                 raise ValueError("Both tls_cert and tls_key must be provided together")
             cert = (tls_cert, tls_key) if tls_cert and tls_key else None
+            verify = ssl.create_default_context(cafile=tls_ca) if tls_ca else True
             self._http = httpx.AsyncClient(
                 base_url=url,
                 cert=cert,
-                verify=tls_ca or True,
+                verify=verify,
                 timeout=30,
             )
 
