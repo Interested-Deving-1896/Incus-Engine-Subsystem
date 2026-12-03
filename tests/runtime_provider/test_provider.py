@@ -10,7 +10,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 import sys
 sys.path.insert(0, str(ROOT / "provider"))
-from ies_runtime_provider import (Policy, ProviderError, RuntimeProvider,\n                                  UnixHTTPConnection, UnixHTTPServer)
+from ies_runtime_provider import (Policy, ProviderError, RuntimeProvider,
+                                  UnixHTTPConnection, UnixHTTPServer)
 
 
 class FakeIncus:
