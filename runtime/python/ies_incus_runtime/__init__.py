@@ -3,7 +3,7 @@
 from .client import IncusClient, IncusError
 
 __all__ = ["IncusClient", "IncusError", "get_provider_metadata"]
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 RUNTIME_API_MAJOR = 1
 RUNTIME_API_MINOR = 0
