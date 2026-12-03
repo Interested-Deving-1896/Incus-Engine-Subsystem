@@ -219,11 +219,11 @@ class RuntimeProvider:
         return project, instance
 
     def submit(self, request, uid):
-        operation = request.get("operation_id") if isinstance(request, dict) else ""
-        scope = OPERATIONS.get(operation)
-        if not scope or not self.policy.authorize(uid, scope):
-            raise ProviderError("AUTHORIZATION_DENIED", "Caller is not authorized for this operation", 403)
         project, instance = self._validate_request(request)
+        operation = request["operation_id"]
+        scope = OPERATIONS[operation]
+        if not self.policy.authorize(uid, scope):
+            raise ProviderError("AUTHORIZATION_DENIED", "Caller is not authorized for this operation", 403)
         digest = canonical_digest(request)
         with self.lock, self._db() as db:
             prior = db.execute(
