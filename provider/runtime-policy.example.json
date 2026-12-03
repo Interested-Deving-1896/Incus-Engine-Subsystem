@@ -1,0 +1,10 @@
+{
+  "principals": [
+    {
+      "uid": 1000,
+      "scopes": [
+        "ies.instances.inspect"
+      ]
+    }
+  ]
+}
