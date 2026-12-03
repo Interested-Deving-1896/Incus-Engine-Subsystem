@@ -109,11 +109,13 @@ def test_remote_tls_verification_accepts_explicit_ca_bundle() -> None:
 
 
 def test_remote_requires_client_certificate_and_key_together() -> None:
-    with patch.object(client_module.httpx, "AsyncClient") as async_client:
-        with pytest.raises(ValueError, match="Both tls_cert and tls_key"):
-            client_module._RemoteConnection(
-                "secure", url="https://incus.example.test", tls_cert="/tmp/client.crt"
-            )
+    with (
+        patch.object(client_module.httpx, "AsyncClient") as async_client,
+        pytest.raises(ValueError, match="Both tls_cert and tls_key"),
+    ):
+        client_module._RemoteConnection(
+            "secure", url="https://incus.example.test", tls_cert="/tmp/client.crt"
+        )
     async_client.assert_not_called()
 
 
