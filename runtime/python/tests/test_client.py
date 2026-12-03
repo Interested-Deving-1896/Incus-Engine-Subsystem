@@ -1,6 +1,6 @@
 """Regression tests for the IES Incus runtime client."""
 
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 
@@ -96,7 +96,7 @@ def test_provider_metadata_is_versioned_and_machine_readable() -> None:
 
 @pytest.mark.asyncio
 async def test_remote_request_returns_incus_metadata() -> None:
-    response = AsyncMock()
+    response = Mock()
     response.status_code = 200
     response.json.return_value = {"type": "sync", "metadata": {"name": "demo"}}
     http = AsyncMock()
@@ -112,7 +112,7 @@ async def test_remote_request_returns_incus_metadata() -> None:
 
 @pytest.mark.asyncio
 async def test_remote_request_raises_typed_error_for_incus_api_failure() -> None:
-    response = AsyncMock()
+    response = Mock()
     response.status_code = 403
     response.json.return_value = {
         "type": "error",
@@ -132,10 +132,9 @@ async def test_remote_request_raises_typed_error_for_incus_api_failure() -> None
 
 @pytest.mark.asyncio
 async def test_remote_request_handles_non_json_success_response() -> None:
-    response = AsyncMock()
+    response = Mock()
     response.status_code = 200
     response.json.side_effect = ValueError("not JSON")
-    response.raise_for_status = AsyncMock()
     http = AsyncMock()
     http.request.return_value = response
     with patch.object(client_module.httpx, "AsyncClient", return_value=http):
