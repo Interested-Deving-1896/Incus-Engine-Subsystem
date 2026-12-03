@@ -1,0 +1,78 @@
+schema_version: 1
+contract:
+  id: ies.kapsule-incus_manager
+  version: 1
+  status: initial-runtime-provider-consumed
+  provider_repository: Interested-Deving-1896/Incus-Engine-Subsystem
+  consumer_repository: Interested-Deving-1896/kapsule-incus-manager
+  direction: provider-to-consumer
+
+dependency_policy:
+  runtime_dependency_available: true
+  required_provider_artifact: ies-incus-runtime
+  provider_package:
+    name: ies-incus-runtime
+    version: 0.1.4
+    path: runtime/python
+    python: ">=3.11"
+    immutable_source_commit: 20d565e94dddf30004b5dd964c43736b00c04397
+    api_surface: initial-kim-incus-client-compatible
+    runtime_api_major: 1
+    runtime_api_minor: 0
+    capability_discovery: ies_incus_runtime.get_provider_metadata
+  forbid_circular_dependency: true
+  forbid_implicit_source_vendoring: true
+  preserve_consumer_fallback_until_provider_is_shipped: true
+
+capabilities:
+  incus_connection:
+    purpose: Establish and inspect local or remote Incus connections.
+    provider_status: initial-runtime-published
+    consumer_current_state: implemented-in-kim
+  instance_lifecycle:
+    purpose: Create, inspect, start, stop, restart, and delete instances.
+    provider_status: initial-runtime-published
+    consumer_current_state: implemented-in-kim
+  instance_exec_and_files:
+    purpose: Execute guest commands and transfer files.
+    provider_status: initial-runtime-published
+    consumer_current_state: implemented-in-kim
+  images:
+    purpose: Discover, pull, publish, and manage Incus images.
+    provider_status: incus-image-api-client-published-image-server-contract-pending
+    consumer_current_state: implemented-in-kim
+  networks_storage_profiles_projects:
+    purpose: Manage Incus networking, storage, profiles, and projects.
+    provider_status: initial-runtime-published
+    consumer_current_state: implemented-in-kim
+  events_and_operations:
+    purpose: Stream Incus events and inspect asynchronous operations.
+    provider_status: initial-runtime-published
+    consumer_current_state: implemented-in-kim
+  host_capabilities:
+    purpose: Discover host resources and platform-specific capabilities.
+    provider_status: incus-host-resources-api-published-platform-specific-probes-pending
+    consumer_current_state: partially-implemented-in-kim
+
+compatibility:
+  versioning: immutable-commit-pinning-for-0.x; semantic-versioned-release-required-before-production
+  breaking_change_policy: increment-major-contract-version
+  additive_change_policy: increment-minor-contract-version
+  patch_change_policy: backward-compatible-fixes-only
+  consumer_must:
+    - declare the contract version it implements
+    - reject unsupported major versions
+    - report unavailable optional capabilities explicitly
+    - avoid silently substituting incompatible behavior
+  provider_must:
+    - publish machine-readable capability metadata
+    - document supported Incus versions and host platforms
+    - retain compatibility tests for supported consumers
+
+acceptance_gates:
+  - IES publishes an installable runtime package; initial package is 0.1.0 and commit-pinned.
+  - KIM consumes the package through a compatibility facade while retaining its existing import path.
+  - KIM validates provider identity, runtime API major, and required capabilities before daemon startup; live Incus server compatibility remains a separate gate.
+  - Initial regression tests cover remote selection, client lifecycle, verified remote TLS configuration, and public API surface; operation-level contract tests remain required.
+  - End-to-end tests exercise the KIM daemon through REST, D-Bus, CLI, and frontends.
+  - Keep the KIM compatibility facade and immutable IES pin until operation-level and frontend parity tests pass; do not introduce a divergent duplicate client implementation.
