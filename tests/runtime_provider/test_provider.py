@@ -17,6 +17,10 @@ from ies_runtime_provider import (Policy, ProviderError, RuntimeProvider,
 class FakeIncus:
     def __init__(self):
         self.calls = []
+        self.available = True
+
+    def is_available(self):
+        return self.available
 
     def inspect_instance(self, project, instance, timeout):
         self.calls.append((project, instance, timeout))
@@ -69,6 +73,16 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(states["instances.inspect"], "supported")
         self.assertEqual(states["instances.create"], "unsupported")
         self.assertEqual(states["instances.delete"], "unsupported")
+
+
+    def test_discovery_marks_backend_unavailable_without_advertising_inspect(self):
+        self.incus.available = False
+        descriptor = self.provider.descriptor()
+        capabilities = self.provider.capabilities()
+        self.assertEqual(descriptor["service_state"], "degraded")
+        inspect = next(item for item in capabilities["capabilities"]
+                       if item["operation_id"] == "instances.inspect")
+        self.assertEqual(inspect["state"], "unavailable")
 
     def test_inspect_returns_safe_result_and_readback_evidence(self):
         response, status = self.provider.submit(self.request(), os.getuid())
