@@ -15,7 +15,7 @@ dependency_policy:
     version: 0.1.4
     path: runtime/python
     python: ">=3.11"
-    immutable_source_commit: 29c0aaa852876d67c4c5dad968e6e59af7c56c95
+    immutable_source_commit: 20d565e94dddf30004b5dd964c43736b00c04397
     api_surface: initial-kim-incus-client-compatible
     runtime_api_major: 1
     runtime_api_minor: 0
