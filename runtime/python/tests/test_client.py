@@ -1,5 +1,6 @@
 """Regression tests for the IES Incus runtime client."""
 
+import ssl
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
@@ -101,11 +102,18 @@ def test_remote_tls_verification_defaults_to_system_trust() -> None:
 
 
 def test_remote_tls_verification_accepts_explicit_ca_bundle() -> None:
-    with patch.object(client_module.httpx, "AsyncClient") as async_client:
+    context = ssl.create_default_context()
+    with (
+        patch.object(
+            client_module.ssl, "create_default_context", return_value=context
+        ) as create_context,
+        patch.object(client_module.httpx, "AsyncClient") as async_client,
+    ):
         client_module._RemoteConnection(
             "secure", url="https://incus.example.test", tls_ca="/etc/ssl/incus-ca.pem"
         )
-    assert async_client.call_args.kwargs["verify"] == "/etc/ssl/incus-ca.pem"
+    create_context.assert_called_once_with(cafile="/etc/ssl/incus-ca.pem")
+    assert async_client.call_args.kwargs["verify"] is context
 
 
 def test_remote_requires_client_certificate_and_key_together() -> None:
