@@ -2,6 +2,7 @@
 import json
 import os
 import tempfile
+import threading
 import unittest
 import uuid
 from pathlib import Path
@@ -9,7 +10,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 import sys
 sys.path.insert(0, str(ROOT / "provider"))
-from ies_runtime_provider import Policy, ProviderError, RuntimeProvider
+from ies_runtime_provider import (Policy, ProviderError, RuntimeProvider,\n                                  UnixHTTPConnection, UnixHTTPServer)
 
 
 class FakeIncus:
@@ -111,6 +112,49 @@ class ProviderTests(unittest.TestCase):
             self.provider.submit(request, os.getuid())
         self.assertEqual(caught.exception.code, "INVALID_REQUEST")
         self.assertEqual(self.incus.calls, [])
+
+
+    def test_unix_http_transport_discovery_and_inspection_round_trip(self):
+        socket_path = self.root / "runtime.sock"
+        server = UnixHTTPServer(str(socket_path), self.provider)
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            def call(method, path, payload=None):
+                connection = UnixHTTPConnection(str(socket_path), timeout=2)
+                body = None if payload is None else json.dumps(payload).encode()
+                headers = {"Accept": "application/json"}
+                if body is not None:
+                    headers["Content-Type"] = "application/json"
+                    headers["Content-Length"] = str(len(body))
+                try:
+                    connection.request(method, path, body=body, headers=headers)
+                    response = connection.getresponse()
+                    return response.status, json.loads(response.read().decode())
+                finally:
+                    connection.close()
+
+            status, descriptor = call("GET", "/.well-known/ies-runtime")
+            self.assertEqual(status, 200)
+            self.assertEqual(descriptor["contract_version"], "1.0.0")
+            self.assertTrue(descriptor["transports"][0]["peer_credentials_required"])
+
+            status, capabilities = call("GET", "/v1/capabilities")
+            self.assertEqual(status, 200)
+            self.assertEqual(capabilities["provider_id"], "incus-local")
+
+            request = self.request()
+            status, result = call("POST", "/v1/operations", request)
+            self.assertEqual(status, 200)
+            self.assertEqual(result["state"], "succeeded")
+
+            status, stored = call("GET", "/v1/operations/" + request["request_id"])
+            self.assertEqual(status, 200)
+            self.assertEqual(stored, result)
+        finally:
+            server.shutdown()
+            server.server_close()
+            worker.join(timeout=2)
 
     def test_operation_records_are_principal_scoped(self):
         request = self.request()
