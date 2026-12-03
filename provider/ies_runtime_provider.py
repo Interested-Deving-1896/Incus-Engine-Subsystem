@@ -100,6 +100,16 @@ class IncusClient:
     def __init__(self, socket_path="/var/lib/incus/unix.socket"):
         self.socket_path = socket_path
 
+    def is_available(self):
+        connection = UnixHTTPConnection(self.socket_path, timeout=0.25)
+        try:
+            connection.connect()
+            return True
+        except OSError:
+            return False
+        finally:
+            connection.close()
+
     def inspect_instance(self, project, instance, timeout):
         query = urlencode({"project": project})
         path = f"/1.0/instances/{quote(instance, safe='')}?" + query
@@ -156,13 +166,18 @@ class RuntimeProvider:
         finally:
             db.close()
 
+    def _incus_available(self):
+        probe = getattr(self.incus, "is_available", None)
+        return True if probe is None else bool(probe())
+
     def descriptor(self):
         now = datetime.now(timezone.utc)
+        available = self._incus_available()
         return {
             "contract_version": CONTRACT,
             "provider_id": PROVIDER_ID,
             "provider_version": "0.1.0",
-            "service_state": "ready",
+            "service_state": "ready" if available else "degraded",
             "capabilities_path": "/v1/capabilities",
             "transports": [{
                 "kind": "unix-domain-socket-json",
@@ -175,6 +190,7 @@ class RuntimeProvider:
 
     def capabilities(self):
         now = datetime.now(timezone.utc)
+        available = self._incus_available()
         return {
             "contract_version": CONTRACT,
             "provider_id": PROVIDER_ID,
@@ -183,8 +199,11 @@ class RuntimeProvider:
             "capabilities": [
                 {
                     "operation_id": operation,
-                    "state": "supported" if operation in SUPPORTED else "unsupported",
+                    "state": ("supported" if available else "unavailable")
+                    if operation in SUPPORTED else "unsupported",
                     "scope": scope,
+                    **({"reason": "The local Incus API socket is unavailable."}
+                       if operation in SUPPORTED and not available else {}),
                     **({"reason": "This reference provider intentionally implements read-only inspection only."}
                        if operation not in SUPPORTED else {})
                 }
