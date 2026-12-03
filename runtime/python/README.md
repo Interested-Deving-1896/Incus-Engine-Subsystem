@@ -33,8 +33,11 @@ tests pass for the operations they use.
 
 - Python 3.11 or newer.
 - Incus REST API transport through a local Unix socket or configured remote.
-- Remote TLS verification behavior and credential handling must be reviewed
-  against the consumer's deployment policy before production use.
+- Remote TLS certificate verification is enabled by default using the system
+  trust store. For a private Incus CA, pass its PEM bundle as `tls_ca` when
+  registering a remote. Client authentication requires both `tls_cert` and
+  `tls_key`; supplying only one is rejected. Do not disable certificate
+  verification in production.
 - The runtime does not shell out to the Incus CLI.
 - IES owns this implementation; downstream consumers must not fork or vendor
   divergent copies without an explicit compatibility plan.
