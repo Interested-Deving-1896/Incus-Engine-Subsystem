@@ -32,7 +32,8 @@ class _RemoteConnection:
     def __init__(self, name: str, url: str | None = None,
                  socket_path: str | None = None,
                  tls_cert: str | None = None,
-                 tls_key: str | None = None) -> None:
+                 tls_key: str | None = None,
+                 tls_ca: str | None = None) -> None:
         self.name = name
         if socket_path:
             transport = httpx.AsyncHTTPTransport(uds=socket_path)
@@ -42,12 +43,15 @@ class _RemoteConnection:
                 timeout=30,
             )
         else:
-            assert url, "Either socket_path or url must be provided"
+            if not url:
+                raise ValueError("Either socket_path or url must be provided")
+            if bool(tls_cert) != bool(tls_key):
+                raise ValueError("Both tls_cert and tls_key must be provided together")
             cert = (tls_cert, tls_key) if tls_cert and tls_key else None
             self._http = httpx.AsyncClient(
                 base_url=url,
                 cert=cert,
-                verify=False,  # Incus uses self-signed certs by default
+                verify=tls_ca or True,
                 timeout=30,
             )
 
@@ -100,9 +104,10 @@ class IncusClient:
 
     def add_remote(self, name: str, url: str,
                    tls_cert: str | None = None,
-                   tls_key: str | None = None) -> None:
+                   tls_key: str | None = None,
+                   tls_ca: str | None = None) -> None:
         self._remotes[name] = _RemoteConnection(
-            name, url=url, tls_cert=tls_cert, tls_key=tls_key
+            name, url=url, tls_cert=tls_cert, tls_key=tls_key, tls_ca=tls_ca
         )
 
     def remove_remote(self, name: str) -> None:
