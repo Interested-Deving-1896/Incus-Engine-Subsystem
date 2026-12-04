@@ -57,6 +57,11 @@ class TargetDescriptorTests(unittest.TestCase):
         target["execution_mode"] = "guess_from_host"
         self.assertTrue(any("execution_mode" in e for e in VALIDATOR.validate_target(target)))
 
+    def test_rejects_unhashable_execution_mode(self):
+        target = copy.deepcopy(VALID_TARGET)
+        target["execution_mode"] = []
+        self.assertTrue(any("execution_mode" in e for e in VALIDATOR.validate_target(target)))
+
     def test_rejects_non_object_input(self):
         self.assertTrue(VALIDATOR.validate_target([]))
 
