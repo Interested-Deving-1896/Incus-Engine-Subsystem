@@ -20,6 +20,7 @@ SHA40_OR_64 = re.compile(r"^(?:[0-9a-f]{40}|[0-9a-f]{64})$")
 SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
 IDENTIFIER = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
 CAPABILITY = re.compile(r"^[a-z0-9][a-z0-9._:-]*$")
+ARCH_TOKEN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._+-]*$")
 
 
 def _object(value: Any, field: str, required: set[str], allowed: set[str], errors: list[str]) -> dict:
@@ -53,8 +54,8 @@ def validate_target(data: Any) -> list[str]:
     os_data = _object(target.get("os"), "os", {"id", "version"}, {"id", "version"}, errors)
     _string(os_data.get("id"), "os.id", errors, pattern=IDENTIFIER, maximum=64)
     _string(os_data.get("version"), "os.version", errors, maximum=64)
-    _string(target.get("architecture"), "architecture", errors, maximum=64)
-    _string(target.get("abi"), "abi", errors, maximum=64)
+    _string(target.get("architecture"), "architecture", errors, pattern=ARCH_TOKEN, maximum=64)
+    _string(target.get("abi"), "abi", errors, pattern=ARCH_TOKEN, maximum=64)
 
     libc = _object(target.get("libc"), "libc", {"name"}, {"name", "version"}, errors)
     _string(libc.get("name"), "libc.name", errors, maximum=64)
@@ -68,7 +69,7 @@ def validate_target(data: Any) -> list[str]:
     if "revision" in userspace:
         _string(userspace["revision"], "userspace.revision", errors, maximum=128)
 
-    if target.get("execution_mode") not in EXECUTION_MODES:
+    if not isinstance(target.get("execution_mode"), str) or target["execution_mode"] not in EXECUTION_MODES:
         errors.append("execution_mode: unsupported or missing execution mode")
 
     capabilities = target.get("required_capabilities")
