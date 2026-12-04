@@ -80,6 +80,13 @@ class AiePlanTests(unittest.TestCase):
         self.assertEqual(result["decision"], "unavailable")
         self.assertIn("environment_not_available", result["reasons"])
 
+    def test_missing_image_format_is_unsupported(self):
+        provider = copy.deepcopy(PROVIDER)
+        provider["environments"][0]["image_formats"] = []
+        result = PLANNER.plan_target(TARGET, provider)
+        self.assertEqual(result["decision"], "unsupported")
+        self.assertIn("no_compatible_image_format", result["reasons"])
+
     def test_rejects_malformed_availability_without_crashing(self):
         provider = copy.deepcopy(PROVIDER)
         provider["environments"][0]["availability"] = []
