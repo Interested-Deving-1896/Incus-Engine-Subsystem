@@ -56,3 +56,26 @@ The schema, validator and consumer generator are an executable contract slice,
 not a completed AIE runtime. Incus provisioning, leases, execution, artifact
 export and cleanup still require the mock-provider lifecycle implementation
 and later separately authorized live qualification.
+
+## Side-effect-free capability planning
+
+The IES plan-only CLI consumes a validated target descriptor and a provider
+capability manifest:
+
+```bash
+python3 tools/plan-aie-target.py target.json \
+  --capabilities examples/bdfs-provider-capabilities.example.json
+```
+
+The example BDFS manifest intentionally contains no environments, so the
+KDE Neon request returns an explicit unavailable decision. The planner never
+contacts Incus and never creates resources. It returns ready only when one
+declared environment matches the OS/version/architecture/ABI/libc/userspace,
+all requested capabilities and execution mode, resource limits and any image
+format preferences. Unknown manifest fields (including endpoint smuggling),
+invalid schemas and resource overcommit fail closed. An unavailable decision
+returns a non-zero CLI exit code so downstream CI cannot accidentally proceed.
+
+Tests include an empty BDFS registry (unavailable), a matching mock provider
+(ready), missing capabilities, resource overcommit, unavailable providers,
+endpoint smuggling and selection of a ready match over an unavailable one.
