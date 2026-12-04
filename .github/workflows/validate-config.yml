@@ -120,11 +120,15 @@ jobs:
           REPO_OWNER: ${{ github.repository_owner }}
         run: |
           source scripts/includes/fsa-mode.sh
-          if fsa_is_managed; then
+          # This workflow contains canonical FSA control-plane validators.
+          # A sibling repository under the same owner is not itself the FSA
+          # control plane, even when the shared FSA mode helper detects that
+          # the owner has a fork-sync-all repository.
+          if [[ "${GITHUB_REPOSITORY}" == "Interested-Deving-1896/fork-sync-all" ]] && fsa_is_managed; then
             echo "managed=true" >> "$GITHUB_OUTPUT"
           else
             echo "managed=false" >> "$GITHUB_OUTPUT"
-            echo "Autonomous mode — fork-sync-all-specific validators will be skipped."
+            echo "Non-canonical repository — FSA-specific config validators will be skipped."
           fi
 
   validate-gitlab-subgroups:
@@ -366,6 +370,7 @@ jobs:
 
   lint-yaml:
     name: Lint YAML config files
+    if: github.repository == 'Interested-Deving-1896/fork-sync-all'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
