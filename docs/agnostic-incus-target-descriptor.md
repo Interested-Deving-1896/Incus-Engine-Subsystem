@@ -71,8 +71,9 @@ The example BDFS manifest intentionally contains no environments, so the
 KDE Neon request returns an explicit unavailable decision. The planner never
 contacts Incus and never creates resources. It returns ready only when one
 declared environment matches the OS/version/architecture/ABI/libc/userspace,
-all requested capabilities and execution mode, resource limits and any image
-format preferences. Unknown manifest fields (including endpoint smuggling),
+all requested capabilities and execution mode, resource limits and image
+format support. Every environment record must include a full immutable
+revision and SHA-256 digest; those values are copied into the plan evidence. Unknown manifest fields (including endpoint smuggling),
 invalid schemas and resource overcommit fail closed. An unavailable decision
 returns a non-zero CLI exit code so downstream CI cannot accidentally proceed.
 
