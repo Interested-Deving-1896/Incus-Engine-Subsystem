@@ -6,6 +6,8 @@ on:
       - schemas/agnostic-incus-target.schema.json
       - tools/validate-aie-target.py
       - tests/test_validate_aie_target.py
+      - tests/test_aie_target_schema.py
+      - tests/fixtures/kde-neon-user-noble-target.json
       - docs/agnostic-incus-target-descriptor.md
       - .github/workflows/validate-aie-target.yml
   push:
@@ -35,7 +37,9 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Check schema JSON syntax
         run: python3 -m json.tool schemas/agnostic-incus-target.schema.json > /dev/null
+      - name: Install pinned JSON Schema test dependency
+        run: python3 -m pip install 'jsonschema==4.23.0'
       - name: Compile validator and tests
         run: python3 -m py_compile tools/validate-aie-target.py tests/test_validate_aie_target.py
-      - name: Run dependency-free conformance tests
-        run: python3 -m unittest discover -s tests -p 'test_validate_aie_target.py' -v
+      - name: Run validator and schema conformance tests
+        run: python3 -m unittest discover -s tests -p 'test_*aie_target*.py' -v
