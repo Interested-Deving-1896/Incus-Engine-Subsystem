@@ -76,6 +76,8 @@ def validate_provider(provider: Any) -> list[str]:
                 errors.append(f"{prefix}.{key}: expected an array of non-empty strings")
             elif len(values) != len(set(values)):
                 errors.append(f"{prefix}.{key}: duplicate entries are not allowed")
+        if env.get("availability") not in {"available", "unavailable"}:
+            errors.append(f"{prefix}.availability: expected available or unavailable")
         resources = env.get("max_resources")
         if not isinstance(resources, dict) or set(resources) != set(RESOURCE_LIMITS):
             errors.append(f"{prefix}.max_resources: expected cpu, memory_mib and disk_gib")
@@ -119,27 +121,36 @@ def plan_target(target: Any, provider: Any) -> dict:
         return {**base, "decision": "unavailable",
                 "reasons": ["no_matching_verified_environment"]}
 
-    env = matches[0]
-    reasons = []
-    if env["availability"] != "available":
-        reasons.append("environment_not_available")
-    missing = sorted(set(wanted["required_capabilities"]) - set(env["capabilities"]))
-    if missing:
-        reasons.append("missing_capabilities:" + ",".join(missing))
-    if wanted["execution_mode"] not in env["execution_modes"]:
-        reasons.append("execution_mode_not_supported")
-    for name, requested in wanted["resources"].items():
-        if requested > env["max_resources"][name]:
-            reasons.append(f"resource_limit_exceeded:{name}")
-    preferences = wanted.get("image_format_preferences", [])
-    if preferences and not set(preferences).intersection(env["image_formats"]):
-        reasons.append("no_compatible_image_format")
-    if reasons:
-        decision = "unavailable" if env["availability"] != "available" else "unsupported"
-        return {**base, "decision": decision, "environment_id": env["environment_id"],
-                "reasons": reasons}
-    return {**base, "decision": "ready", "environment_id": env["environment_id"],
-            "execution_mode": wanted["execution_mode"], "reasons": []}
+    evaluations = []
+    for env in matches:
+        reasons = []
+        if env["availability"] != "available":
+            reasons.append("environment_not_available")
+        missing = sorted(set(wanted["required_capabilities"]) - set(env["capabilities"]))
+        if missing:
+            reasons.append("missing_capabilities:" + ",".join(missing))
+        if wanted["execution_mode"] not in env["execution_modes"]:
+            reasons.append("execution_mode_not_supported")
+        for name, requested in wanted["resources"].items():
+            if requested > env["max_resources"][name]:
+                reasons.append(f"resource_limit_exceeded:{name}")
+        preferences = wanted.get("image_format_preferences", [])
+        if preferences and not set(preferences).intersection(env["image_formats"]):
+            reasons.append("no_compatible_image_format")
+        evaluations.append((env, reasons))
+
+    ready = [(env, reasons) for env, reasons in evaluations if not reasons]
+    if ready:
+        env, _ = ready[0]
+        return {**base, "decision": "ready", "environment_id": env["environment_id"],
+                "execution_mode": wanted["execution_mode"], "reasons": []}
+
+    available = [(env, reasons) for env, reasons in evaluations
+                 if env["availability"] == "available"]
+    env, reasons = (available or evaluations)[0]
+    decision = "unsupported" if available else "unavailable"
+    return {**base, "decision": decision, "environment_id": env["environment_id"],
+            "reasons": reasons}
 
 
 def main() -> int:
@@ -156,7 +167,7 @@ def main() -> int:
         return 2
     result = plan_target(target, provider)
     print(json.dumps(result, indent=2, sort_keys=True))
-    return 0 if result["decision"] in {"ready", "unavailable"} else 1
+    return 0 if result["decision"] == "ready" else (3 if result["decision"] == "unavailable" else 1)
 
 
 if __name__ == "__main__":
