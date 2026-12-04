@@ -36,3 +36,23 @@ requirements and bounded resources. This is a request for capabilities, not
 proof they exist. BDFS remains authoritative for the userspace/environment;
 Incus VM support and image-format conversion must be qualified by AIE before
 execution. No live workload is enabled by this descriptor-only implementation.
+
+## Current implementation status
+
+The KDE Neon consumer generator is implemented in
+Interested-Deving-1896/kde-neon-editions at
+deploy/generate-aie-target.py. It emits target intent for the four maintained
+editions and pins the source commit plus Git-archive SHA-256 digest.
+
+The BDFS repository review found that its current bdfs dev command manages
+existing filesystem roots/workspaces; it does not yet build a general Ubuntu
+Noble rootfs or resolve/export a verified Incus VM image. Therefore the
+ubuntu-noble BDFS userspace request is not currently fulfilled. A BDFS
+resolver must return unavailable until a real environment builder and
+verified export/conversion path are implemented and qualified. The descriptor
+must never be interpreted as a capability attestation or permission to launch.
+
+The schema, validator and consumer generator are an executable contract slice,
+not a completed AIE runtime. Incus provisioning, leases, execution, artifact
+export and cleanup still require the mock-provider lifecycle implementation
+and later separately authorized live qualification.
