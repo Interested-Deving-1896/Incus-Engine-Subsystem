@@ -6,9 +6,11 @@ on:
       - schemas/agnostic-incus-target.schema.json
       - tools/validate-aie-target.py
       - tools/plan-aie-target.py
+      - tools/aie_mock_lifecycle.py
       - tests/test_validate_aie_target.py
       - tests/test_plan_aie_target.py
       - tests/test_aie_target_schema.py
+      - tests/test_aie_mock_lifecycle.py
       - tests/fixtures/kde-neon-user-noble-target.json
       - docs/agnostic-incus-target-descriptor.md
       - examples/bdfs-provider-capabilities.example.json
@@ -18,7 +20,9 @@ on:
     paths:
       - schemas/agnostic-incus-target.schema.json
       - tools/validate-aie-target.py
+      - tools/aie_mock_lifecycle.py
       - tests/test_validate_aie_target.py
+      - tests/test_aie_mock_lifecycle.py
       - tests/test_aie_target_schema.py
       - tests/fixtures/kde-neon-user-noble-target.json
       - docs/agnostic-incus-target-descriptor.md
@@ -45,6 +49,8 @@ jobs:
       - name: Install pinned JSON Schema test dependency
         run: python3 -m pip install 'jsonschema==4.23.0'
       - name: Compile validator and tests
-        run: python3 -m py_compile tools/validate-aie-target.py tools/plan-aie-target.py tests/test_validate_aie_target.py tests/test_plan_aie_target.py tests/test_aie_target_schema.py
+        run: python3 -m py_compile tools/validate-aie-target.py tools/plan-aie-target.py tools/aie_mock_lifecycle.py tests/test_validate_aie_target.py tests/test_plan_aie_target.py tests/test_aie_target_schema.py tests/test_aie_mock_lifecycle.py
       - name: Run validator and schema conformance tests
         run: python3 -m unittest discover -s tests -p 'test_*aie_target*.py' -v
+      - name: Run mock lifecycle conformance tests
+        run: python3 -m unittest tests.test_aie_mock_lifecycle -v
