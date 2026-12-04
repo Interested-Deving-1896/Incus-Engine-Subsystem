@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/main/schemas/agnostic-incus-target.schema.json",
+  "title": "Agnostic Incus Engine target descriptor",
+  "description": "Provider-neutral description of a requested guest build/test target. This descriptor does not grant host, endpoint, profile, device, or Incus project access.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "target_id", "os", "architecture", "abi", "libc", "userspace", "execution_mode", "required_capabilities", "resources", "provenance"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "target_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "os": { "type": "object", "additionalProperties": false, "required": ["id", "version"], "properties": {
+      "id": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+      "version": { "type": "string", "minLength": 1, "maxLength": 64 }
+    }},
+    "architecture": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$" },
+    "abi": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$" },
+    "libc": { "type": "object", "additionalProperties": false, "required": ["name"], "properties": {
+      "name": { "type": "string", "minLength": 1, "maxLength": 64 },
+      "version": { "type": "string", "maxLength": 64 }
+    }},
+    "userspace": { "type": "object", "additionalProperties": false, "required": ["provider", "id"], "properties": {
+      "provider": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+      "revision": { "type": "string", "maxLength": 128 }
+    }},
+    "execution_mode": { "enum": ["native", "cross_compiled", "emulated", "virtual_machine"] },
+    "required_capabilities": { "type": "array", "uniqueItems": true, "items": {
+      "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9._:-]*$"
+    }},
+    "resources": { "type": "object", "additionalProperties": false, "required": ["cpu", "memory_mib", "disk_gib"], "properties": {
+      "cpu": { "type": "integer", "minimum": 1, "maximum": 256 },
+      "memory_mib": { "type": "integer", "minimum": 256, "maximum": 1048576 },
+      "disk_gib": { "type": "integer", "minimum": 1, "maximum": 65536 }
+    }},
+    "image_format_preferences": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 128 } },
+    "provenance": { "type": "object", "additionalProperties": false, "required": ["source_repository", "source_commit", "source_digest"], "properties": {
+      "source_repository": { "type": "string", "minLength": 1, "maxLength": 512 },
+      "source_commit": { "type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$" },
+      "source_digest": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" }
+    }}
+  }
+}
