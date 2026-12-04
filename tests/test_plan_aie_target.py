@@ -21,7 +21,8 @@ TARGET = {
 }
 
 ENVIRONMENT = {
-    "environment_id": "ubuntu-noble-vm-test", "os_id": "ubuntu", "os_version": "24.04",
+    "environment_id": "ubuntu-noble-vm-test", "environment_revision": "c" * 40, "environment_digest": "sha256:" + "d" * 64,
+    "os_id": "ubuntu", "os_version": "24.04",
     "architecture": "x86_64", "abi": "gnu", "libc": "glibc",
     "userspace_provider": "bdfs", "userspace_id": "ubuntu-noble",
     "capabilities": ["chroot", "live-build", "loop_devices"],
@@ -45,6 +46,7 @@ class AiePlanTests(unittest.TestCase):
         result = PLANNER.plan_target(TARGET, PROVIDER)
         self.assertEqual(result["decision"], "ready")
         self.assertEqual(result["environment_id"], "ubuntu-noble-vm-test")
+        self.assertEqual(result["environment_digest"], "sha256:" + "d" * 64)
         self.assertFalse(result["side_effects"])
 
     def test_prefers_a_ready_environment_over_an_unavailable_match(self):
@@ -77,6 +79,12 @@ class AiePlanTests(unittest.TestCase):
         result = PLANNER.plan_target(TARGET, provider)
         self.assertEqual(result["decision"], "unavailable")
         self.assertIn("environment_not_available", result["reasons"])
+
+    def test_rejects_malformed_availability_without_crashing(self):
+        provider = copy.deepcopy(PROVIDER)
+        provider["environments"][0]["availability"] = []
+        result = PLANNER.plan_target(TARGET, provider)
+        self.assertEqual(result["decision"], "invalid")
 
     def test_rejects_endpoint_smuggling_in_provider_manifest(self):
         provider = copy.deepcopy(PROVIDER)
