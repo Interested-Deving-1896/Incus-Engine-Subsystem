@@ -18,7 +18,7 @@ VALIDATOR_SPEC.loader.exec_module(VALIDATOR)
 
 PROVIDER_FIELDS = {"schema_version", "provider_id", "environments"}
 ENV_FIELDS = {
-    "environment_id", "os_id", "os_version", "architecture", "abi", "libc",
+    "environment_id", "environment_revision", "environment_digest", "os_id", "os_version", "architecture", "abi", "libc",
     "userspace_provider", "userspace_id", "capabilities", "execution_modes",
     "max_resources", "image_formats", "availability",
 }
@@ -70,13 +70,19 @@ def validate_provider(provider: Any) -> list[str]:
                     "userspace_provider", "userspace_id", "availability"):
             if not isinstance(env.get(key), str) or not env[key]:
                 errors.append(f"{prefix}.{key}: expected a non-empty string")
+        revision = env.get("environment_revision")
+        if not isinstance(revision, str) or not VALIDATOR.SHA40_OR_64.fullmatch(revision):
+            errors.append(f"{prefix}.environment_revision: expected a full immutable Git object ID")
+        digest = env.get("environment_digest")
+        if not isinstance(digest, str) or not VALIDATOR.SHA256.fullmatch(digest):
+            errors.append(f"{prefix}.environment_digest: expected a SHA-256 digest")
         for key in ("capabilities", "execution_modes", "image_formats"):
             values = env.get(key)
             if not isinstance(values, list) or any(not isinstance(v, str) or not v for v in values):
                 errors.append(f"{prefix}.{key}: expected an array of non-empty strings")
             elif len(values) != len(set(values)):
                 errors.append(f"{prefix}.{key}: duplicate entries are not allowed")
-        if env.get("availability") not in {"available", "unavailable"}:
+        if not isinstance(env.get("availability"), str) or env["availability"] not in {"available", "unavailable"}:
             errors.append(f"{prefix}.availability: expected available or unavailable")
         resources = env.get("max_resources")
         if not isinstance(resources, dict) or set(resources) != set(RESOURCE_LIMITS):
@@ -135,7 +141,7 @@ def plan_target(target: Any, provider: Any) -> dict:
             if requested > env["max_resources"][name]:
                 reasons.append(f"resource_limit_exceeded:{name}")
         preferences = wanted.get("image_format_preferences", [])
-        if preferences and not set(preferences).intersection(env["image_formats"]):
+        if not env["image_formats"] or (preferences and not set(preferences).intersection(env["image_formats"])):
             reasons.append("no_compatible_image_format")
         evaluations.append((env, reasons))
 
@@ -143,6 +149,8 @@ def plan_target(target: Any, provider: Any) -> dict:
     if ready:
         env, _ = ready[0]
         return {**base, "decision": "ready", "environment_id": env["environment_id"],
+                "environment_revision": env["environment_revision"],
+                "environment_digest": env["environment_digest"],
                 "execution_mode": wanted["execution_mode"], "reasons": []}
 
     available = [(env, reasons) for env, reasons in evaluations
@@ -150,7 +158,8 @@ def plan_target(target: Any, provider: Any) -> dict:
     env, reasons = (available or evaluations)[0]
     decision = "unsupported" if available else "unavailable"
     return {**base, "decision": decision, "environment_id": env["environment_id"],
-            "reasons": reasons}
+            "environment_revision": env["environment_revision"],
+            "environment_digest": env["environment_digest"], "reasons": reasons}
 
 
 def main() -> int:
