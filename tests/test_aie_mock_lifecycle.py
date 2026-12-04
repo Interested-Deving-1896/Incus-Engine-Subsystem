@@ -33,7 +33,7 @@ class MockLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(LifecycleError, "successful execution"):
             self.provider.export(self.lease.lease_id, self.artifact, now=11)
         self.provider.execute(self.lease.lease_id, {"success": False}, now=11)
-        with self.assertRaisesRegex(LifecycleError, "successful execution"):
+        with self.assertRaisesRegex(LifecycleError, "execution_failed"):
             self.provider.export(self.lease.lease_id, self.artifact, now=12)
 
     def test_cancel_blocks_execution_and_cleanup_is_idempotent(self):
