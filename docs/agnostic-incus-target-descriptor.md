@@ -1,0 +1,38 @@
+# AIE target descriptor
+
+The target descriptor is the versioned, provider-neutral input exchanged by
+FSA, BDFS and AIE adapters. It describes what must be built or tested; it is
+not an Incus connection profile and is not an authorization document.
+
+## Ownership and trust boundaries
+
+- FSA binds the request to an immutable source revision and supplies CI/job provenance.
+- BDFS resolves the requested OS, architecture, ABI, libc and userspace against its declared environment and blended-namespace capabilities.
+- AIE negotiates a supported image format and execution mode with an explicitly configured provider.
+- IES defines the cross-platform contract and compatibility surface.
+- The consumer (initially KDE Neon Editions) declares build requirements such as chroot, live-build and loop_devices; it does not choose an endpoint, Incus project, privileged profile, host path or arbitrary device.
+
+A target must never be treated as evidence that a host can satisfy it. The
+provider must return an explicit capability decision; unsupported or unknown
+capabilities fail closed. Execution mode is declared, not inferred from host
+architecture or runtime presence.
+
+## Schema and validator
+
+- Normative JSON Schema: schemas/agnostic-incus-target.schema.json
+- Dependency-free validator: python3 tools/validate-aie-target.py target.json
+- Tests: python3 -m unittest discover -s tests -v
+
+The schema rejects unknown properties. Resource bounds are explicit and
+positive. Provenance requires a full Git commit identifier and SHA-256 source
+digest. Host endpoints, project names, profile names, device mappings,
+credentials and arbitrary host paths are intentionally absent.
+
+## KDE Neon Editions first consumer profile
+
+The first target profile should represent the current Ubuntu Noble / amd64
+live-build workload as a VM, with explicit chroot, live-build and loop_devices
+requirements and bounded resources. This is a request for capabilities, not
+proof they exist. BDFS remains authoritative for the userspace/environment;
+Incus VM support and image-format conversion must be qualified by AIE before
+execution. No live workload is enabled by this descriptor-only implementation.
