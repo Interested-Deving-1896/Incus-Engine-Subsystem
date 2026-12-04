@@ -1,0 +1,82 @@
+import unittest
+
+from tools.aie_mock_lifecycle import LifecycleError, MockAIEProvider, digest_bytes
+
+
+class MockLifecycleTests(unittest.TestCase):
+    def setUp(self):
+        self.provider = MockAIEProvider()
+        self.target = digest_bytes(b"immutable-target")
+        self.artifact = digest_bytes(b"mock-export")
+        self.lease = self.provider.provision("job-123", self.target, now=10, lease_seconds=60)
+
+    def test_successful_provision_execute_export_and_cleanup(self):
+        self.assertEqual(self.lease.state, "provisioned")
+        self.provider.execute(self.lease.lease_id, {"success": True}, now=11)
+        self.provider.export(self.lease.lease_id, self.artifact, now=12)
+        cleaned = self.provider.cleanup(self.lease.lease_id, now=13)
+        self.assertEqual(cleaned.state, "cleaned")
+        self.assertEqual(cleaned.artifact_digest, self.artifact)
+        self.assertEqual([e["event"] for e in cleaned.evidence],
+                         ["provisioned", "executed", "exported", "cleaned"])
+
+    def test_provision_is_idempotent_for_same_job_and_target(self):
+        again = self.provider.provision("job-123", self.target, now=20, lease_seconds=30)
+        self.assertIs(again, self.lease)
+        self.assertEqual(len(self.provider.leases), 1)
+
+    def test_job_cannot_be_rebound_to_different_target(self):
+        with self.assertRaisesRegex(LifecycleError, "different target"):
+            self.provider.provision("job-123", digest_bytes(b"other"), now=20, lease_seconds=30)
+
+    def test_export_requires_successful_execution(self):
+        with self.assertRaisesRegex(LifecycleError, "successful execution"):
+            self.provider.export(self.lease.lease_id, self.artifact, now=11)
+        self.provider.execute(self.lease.lease_id, {"success": False}, now=11)
+        with self.assertRaisesRegex(LifecycleError, "successful execution"):
+            self.provider.export(self.lease.lease_id, self.artifact, now=12)
+
+    def test_cancel_blocks_execution_and_cleanup_is_idempotent(self):
+        self.provider.cancel(self.lease.lease_id, now=11)
+        with self.assertRaisesRegex(LifecycleError, "cancelled"):
+            self.provider.execute(self.lease.lease_id, {"success": True}, now=12)
+        first = self.provider.cleanup(self.lease.lease_id, now=13)
+        second = self.provider.cleanup(self.lease.lease_id, now=14)
+        self.assertIs(first, second)
+        self.assertEqual(first.cleanup_attempts, 1)
+
+    def test_cleanup_failure_is_visible_and_reconcilable(self):
+        failed = self.provider.cleanup(self.lease.lease_id, now=11, fail=True)
+        self.assertEqual(failed.state, "cleanup_failed")
+        self.assertEqual(failed.cleanup_error, "simulated_cleanup_failure")
+        recovered = self.provider.cleanup(self.lease.lease_id, now=12)
+        self.assertEqual(recovered.state, "cleaned")
+        self.assertEqual(recovered.cleanup_attempts, 2)
+
+    def test_expired_lease_is_reconciled(self):
+        expired = self.provider.reconcile_expired(now=70)
+        self.assertEqual(len(expired), 1)
+        self.assertEqual(expired[0].state, "cleaned")
+        self.assertIn("lease_expired", [e["event"] for e in expired[0].evidence])
+
+    def test_expired_lease_cannot_execute(self):
+        with self.assertRaisesRegex(LifecycleError, "expired"):
+            self.provider.execute(self.lease.lease_id, {"success": True}, now=70)
+        self.assertEqual(self.lease.state, "expired")
+
+    def test_invalid_ids_digests_and_bounds_fail_closed(self):
+        with self.assertRaises(LifecycleError):
+            self.provider.provision("../host", self.target, now=0, lease_seconds=10)
+        with self.assertRaises(LifecycleError):
+            self.provider.provision("job-2", "sha256:bad", now=0, lease_seconds=10)
+        with self.assertRaises(LifecycleError):
+            self.provider.provision("job-3", self.target, now=0, lease_seconds=0)
+
+    def test_cleaned_lease_id_cannot_be_reused(self):
+        self.provider.cleanup(self.lease.lease_id, now=11)
+        with self.assertRaisesRegex(LifecycleError, "cannot be reused"):
+            self.provider.provision("job-123", self.target, now=12, lease_seconds=30)
+
+
+if __name__ == "__main__":
+    unittest.main()
