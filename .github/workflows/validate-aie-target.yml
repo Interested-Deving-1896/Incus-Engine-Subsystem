@@ -53,4 +53,4 @@ jobs:
       - name: Run validator and schema conformance tests
         run: python3 -m unittest discover -s tests -p 'test_*aie_target*.py' -v
       - name: Run mock lifecycle conformance tests
-        run: python3 -m unittest tests.test_aie_mock_lifecycle -v
+        run: python3 -m unittest discover -s tests -p 'test_aie_mock_lifecycle.py' -v
