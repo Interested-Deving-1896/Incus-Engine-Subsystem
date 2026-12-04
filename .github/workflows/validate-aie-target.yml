@@ -16,6 +16,8 @@ on:
       - schemas/agnostic-incus-target.schema.json
       - tools/validate-aie-target.py
       - tests/test_validate_aie_target.py
+      - tests/test_aie_target_schema.py
+      - tests/fixtures/kde-neon-user-noble-target.json
       - docs/agnostic-incus-target-descriptor.md
       - .github/workflows/validate-aie-target.yml
 
