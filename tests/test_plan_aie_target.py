@@ -47,6 +47,16 @@ class AiePlanTests(unittest.TestCase):
         self.assertEqual(result["environment_id"], "ubuntu-noble-vm-test")
         self.assertFalse(result["side_effects"])
 
+    def test_prefers_a_ready_environment_over_an_unavailable_match(self):
+        provider = copy.deepcopy(PROVIDER)
+        unavailable = copy.deepcopy(ENVIRONMENT)
+        unavailable["environment_id"] = "ubuntu-noble-not-ready"
+        unavailable["availability"] = "unavailable"
+        provider["environments"] = [unavailable, ENVIRONMENT]
+        result = PLANNER.plan_target(TARGET, provider)
+        self.assertEqual(result["decision"], "ready")
+        self.assertEqual(result["environment_id"], "ubuntu-noble-vm-test")
+
     def test_missing_capability_is_unsupported(self):
         provider = copy.deepcopy(PROVIDER)
         provider["environments"][0]["capabilities"].remove("loop_devices")
