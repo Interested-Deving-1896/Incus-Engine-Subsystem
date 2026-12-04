@@ -17,12 +17,12 @@
     "abi": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[A-Za-z0-9][A-Za-z0-9._+-]*$" },
     "libc": { "type": "object", "additionalProperties": false, "required": ["name"], "properties": {
       "name": { "type": "string", "minLength": 1, "maxLength": 64 },
-      "version": { "type": "string", "maxLength": 64 }
+      "version": { "type": "string", "minLength": 1, "maxLength": 64 }
     }},
     "userspace": { "type": "object", "additionalProperties": false, "required": ["provider", "id"], "properties": {
       "provider": { "type": "string", "minLength": 1, "maxLength": 128 },
       "id": { "type": "string", "minLength": 1, "maxLength": 128 },
-      "revision": { "type": "string", "maxLength": 128 }
+      "revision": { "type": "string", "minLength": 1, "maxLength": 128 }
     }},
     "execution_mode": { "enum": ["native", "cross_compiled", "emulated", "virtual_machine"] },
     "required_capabilities": { "type": "array", "uniqueItems": true, "items": {
