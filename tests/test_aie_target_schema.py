@@ -13,8 +13,8 @@ SCHEMA = json.loads((ROOT / "schemas" / "agnostic-incus-target.schema.json").rea
 FIXTURE = json.loads((ROOT / "tests" / "fixtures" / "kde-neon-user-noble-target.json").read_text())
 
 
+@unittest.skipIf(Draft202012Validator is None, "jsonschema is installed by the dedicated AIE schema workflow")
 class TargetSchemaTests(unittest.TestCase):
-    @unittest.skipIf(Draft202012Validator is None, "jsonschema is installed by the dedicated AIE schema workflow")
     def setUp(self):
         Draft202012Validator.check_schema(SCHEMA)
         self.validator = Draft202012Validator(SCHEMA)
