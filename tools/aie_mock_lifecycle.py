@@ -20,6 +20,16 @@ _SENSITIVE_KEY = re.compile(
     re.IGNORECASE,
 )
 _REDACTED = "[REDACTED]"
+_EVIDENCE_FIELDS = {
+    "provisioned": {"event", "at", "target_digest"},
+    "executed": {"event", "at"},
+    "execution_failed": {"event", "at"},
+    "exported": {"event", "at", "artifact_digest"},
+    "cancelled": {"event", "at"},
+    "lease_expired": {"event", "at"},
+    "cleanup_failed": {"event", "at"},
+    "cleaned": {"event", "at"},
+}
 
 
 class LifecycleError(ValueError):
@@ -66,12 +76,64 @@ class MockAIEProvider:
     @staticmethod
     def _validate_digest(value: str, field_name: str) -> None:
         if not isinstance(value, str) or not _SHA256.fullmatch(value):
-            raise LifecycleError(f"{field_name} must be sha256 followed by 64 lowercase hex characters")
+            raise LifecycleError(
+                f"{field_name} must be sha256 followed by 64 lowercase hex characters"
+            )
 
     @staticmethod
     def _validate_time(now: int) -> None:
         if isinstance(now, bool) or not isinstance(now, int) or now < 0:
             raise LifecycleError("now must be a non-negative integer")
+
+    @classmethod
+    def _validate_evidence(cls, evidence: Any) -> None:
+        if not isinstance(evidence, list):
+            raise LifecycleError("snapshot contains invalid evidence")
+        for item in evidence:
+            if not isinstance(item, dict) or not isinstance(item.get("event"), str):
+                raise LifecycleError("snapshot contains invalid evidence")
+            event = item["event"]
+            if event not in _EVIDENCE_FIELDS or set(item) != _EVIDENCE_FIELDS[event]:
+                raise LifecycleError("snapshot contains an invalid evidence event")
+            cls._validate_time(item["at"])
+            if event == "provisioned":
+                cls._validate_digest(item["target_digest"], "evidence target_digest")
+            if event == "exported":
+                cls._validate_digest(item["artifact_digest"], "evidence artifact_digest")
+
+    @classmethod
+    def _validate_lease_state(cls, lease: Lease) -> None:
+        states = {
+            "provisioned", "executed", "execution_failed", "cancelled",
+            "expired", "cleanup_failed", "cleaned",
+        }
+        if lease.state not in states:
+            raise LifecycleError("snapshot contains an invalid lease state")
+
+        result = lease.execution_result
+        if result is not None:
+            if not isinstance(result, dict) or not isinstance(result.get("success"), bool):
+                raise LifecycleError("snapshot contains an invalid execution result")
+        if lease.state == "provisioned" and result is not None:
+            raise LifecycleError("provisioned lease cannot contain an execution result")
+        if lease.state == "executed" and (result is None or result["success"] is not True):
+            raise LifecycleError("executed lease requires a successful execution result")
+        if lease.state == "execution_failed" and (result is None or result["success"] is not False):
+            raise LifecycleError("failed lease requires a failed execution result")
+        if lease.artifact_digest is not None:
+            cls._validate_digest(lease.artifact_digest, "artifact_digest")
+            if result is None or result.get("success") is not True:
+                raise LifecycleError("artifact requires a successful execution result")
+        if isinstance(lease.cleanup_attempts, bool) or not isinstance(lease.cleanup_attempts, int) or lease.cleanup_attempts < 0:
+            raise LifecycleError("snapshot contains invalid cleanup_attempts")
+        if lease.state == "cleanup_failed":
+            if lease.cleanup_attempts < 1 or lease.cleanup_error != "simulated_cleanup_failure":
+                raise LifecycleError("cleanup_failed lease has inconsistent cleanup metadata")
+        elif lease.cleanup_error is not None:
+            raise LifecycleError("snapshot contains an unexpected cleanup error")
+        if lease.state == "cleaned" and lease.cleanup_attempts < 1:
+            raise LifecycleError("cleaned lease must record a cleanup attempt")
+        cls._validate_evidence(lease.evidence)
 
     def snapshot(self) -> dict[str, Any]:
         """Return a JSON-compatible, secret-redacted controller checkpoint."""
@@ -85,35 +147,37 @@ class MockAIEProvider:
         """Restore a controller from a validated checkpoint without side effects."""
         if not isinstance(snapshot, dict) or set(snapshot) != {"schema_version", "leases"}:
             raise LifecycleError("snapshot must contain only schema_version and leases")
-        if snapshot["schema_version"] != cls.SNAPSHOT_VERSION:
+        version = snapshot["schema_version"]
+        if isinstance(version, bool) or not isinstance(version, int) or version != cls.SNAPSHOT_VERSION:
             raise LifecycleError("unsupported snapshot schema_version")
         entries = snapshot["leases"]
         if not isinstance(entries, list):
             raise LifecycleError("snapshot leases must be a list")
+
         provider = cls()
+        expected_fields = set(Lease.__dataclass_fields__)
         for entry in entries:
-            if not isinstance(entry, dict):
-                raise LifecycleError("snapshot lease entries must be objects")
+            if not isinstance(entry, dict) or set(entry) != expected_fields:
+                raise LifecycleError("snapshot lease entries have an invalid shape")
+            # Sanitize even externally supplied checkpoints before retaining them.
+            safe_entry = _redact(copy.deepcopy(entry))
             try:
-                lease = Lease(**copy.deepcopy(entry))
+                lease = Lease(**safe_entry)
             except (TypeError, ValueError) as exc:
                 raise LifecycleError("snapshot contains an invalid lease") from exc
-            if (not isinstance(lease.lease_id, str) or not isinstance(lease.job_id, str)
-                    or lease.lease_id != f"lease-{lease.job_id}"
-                    or not _JOB_ID.fullmatch(lease.job_id)):
+            if (
+                not isinstance(lease.lease_id, str)
+                or not isinstance(lease.job_id, str)
+                or lease.lease_id != f"lease-{lease.job_id}"
+                or not _JOB_ID.fullmatch(lease.job_id)
+            ):
                 raise LifecycleError("snapshot contains an invalid lease identity")
             cls._validate_digest(lease.target_digest, "target_digest")
             if isinstance(lease.expires_at, bool) or not isinstance(lease.expires_at, int) or lease.expires_at < 0:
                 raise LifecycleError("snapshot contains an invalid expiry")
             if lease.lease_id in provider.leases:
                 raise LifecycleError("snapshot contains duplicate lease identifiers")
-            if lease.state not in {"provisioned", "executed", "execution_failed", "exported",
-                                   "cancelled", "expired", "cleanup_failed", "cleaned"}:
-                raise LifecycleError("snapshot contains an invalid lease state")
-            if lease.artifact_digest is not None:
-                cls._validate_digest(lease.artifact_digest, "artifact_digest")
-            if not isinstance(lease.evidence, list) or not all(isinstance(item, dict) for item in lease.evidence):
-                raise LifecycleError("snapshot contains invalid evidence")
+            cls._validate_lease_state(lease)
             provider.leases[lease.lease_id] = lease
         return provider
 

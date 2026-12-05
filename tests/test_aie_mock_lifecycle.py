@@ -111,6 +111,49 @@ class MockLifecycleTests(unittest.TestCase):
         self.assertNotIn("top-secret", repr(snapshot))
         self.assertNotIn("Bearer secret", repr(snapshot))
 
+    def test_restore_rejects_impossible_state_and_inconsistent_execution(self):
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["state"] = "exported"
+        with self.assertRaisesRegex(LifecycleError, "invalid lease state"):
+            MockAIEProvider.restore(snapshot)
+
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["state"] = "executed"
+        with self.assertRaisesRegex(LifecycleError, "successful execution"):
+            MockAIEProvider.restore(snapshot)
+
+    def test_restore_rejects_invalid_cleanup_and_evidence_metadata(self):
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["cleanup_attempts"] = True
+        with self.assertRaisesRegex(LifecycleError, "cleanup_attempts"):
+            MockAIEProvider.restore(snapshot)
+
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["evidence"][0]["at"] = -1
+        with self.assertRaisesRegex(LifecycleError, "non-negative integer"):
+            MockAIEProvider.restore(snapshot)
+
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["cleanup_error"] = "credential=should-not-be-persisted"
+        with self.assertRaisesRegex(LifecycleError, "unexpected cleanup error"):
+            MockAIEProvider.restore(snapshot)
+
+    def test_restore_sanitizes_untrusted_execution_checkpoint(self):
+        self.provider.execute(
+            self.lease.lease_id,
+            {"success": True, "safe": "ok"},
+            now=11,
+        )
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["execution_result"]["api_key"] = "untrusted-secret"
+        restored = MockAIEProvider.restore(snapshot)
+        exported = restored.snapshot()
+        self.assertEqual(
+            exported["leases"][0]["execution_result"]["api_key"],
+            "[REDACTED]",
+        )
+        self.assertNotIn("untrusted-secret", repr(exported))
+
 
 if __name__ == "__main__":
     unittest.main()
