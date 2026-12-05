@@ -228,6 +228,8 @@ class MockAIEProvider:
             raise LifecycleError("unknown lease")
         if lease.state == "cleaned":
             return lease
+        if lease.state == "cleanup_failed":
+            raise LifecycleError("cannot cancel lease while cleanup is pending")
         if lease.state != "cancelled":
             lease.state = "cancelled"
             lease.evidence.append({"event": "cancelled", "at": now})
