@@ -59,6 +59,20 @@ class MockLifecycleTests(unittest.TestCase):
         self.assertEqual(expired[0].state, "cleaned")
         self.assertIn("lease_expired", [e["event"] for e in expired[0].evidence])
 
+    def test_cancel_cannot_hide_failed_cleanup_and_checkpoint_remains_valid(self):
+        failed = self.provider.cleanup(self.lease.lease_id, now=11, fail=True)
+        with self.assertRaisesRegex(LifecycleError, "cleanup is pending"):
+            self.provider.cancel(self.lease.lease_id, now=12)
+        self.assertEqual(failed.state, "cleanup_failed")
+        self.assertEqual(failed.cleanup_error, "simulated_cleanup_failure")
+
+        restored = MockAIEProvider.restore(self.provider.snapshot())
+        restored_lease = restored.leases[self.lease.lease_id]
+        self.assertEqual(restored_lease.state, "cleanup_failed")
+        recovered = restored.cleanup(self.lease.lease_id, now=13)
+        self.assertEqual(recovered.state, "cleaned")
+        self.assertEqual(recovered.cleanup_attempts, 2)
+
     def test_expired_lease_cannot_execute(self):
         with self.assertRaisesRegex(LifecycleError, "expired"):
             self.provider.execute(self.lease.lease_id, {"success": True}, now=70)
