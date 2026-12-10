@@ -13,6 +13,7 @@ This repository is the integration and architecture entry point for the Incus pl
 | macOS toolkit | macOS | macOS-specific Incus tooling and integration | [Incus-MacOS-Toolkit](https://github.com/Interested-Deving-1896/Incus-MacOS-Toolkit) |
 | Windows toolkit | Windows | Windows-specific Incus tooling and integration | [incus-windows-toolkit](https://github.com/Interested-Deving-1896/incus-windows-toolkit) |
 | Image server | Cross-platform image infrastructure | Incus image publication and serving | [incus-image-server](https://github.com/Interested-Deving-1896/incus-image-server) |
+| UltraSwitch migration | Cross-platform (staged) | BDFS-coordinated migration bundle and compatible guest import contract; not production-ready | [BDFS integration](https://github.com/Interested-Deving-1896/btrfs-dwarfs-framework/tree/main/integrations/ultraswitch) |
 
 The machine-readable registry is maintained in [components.yml](components.yml).
 
@@ -23,6 +24,7 @@ The machine-readable registry is maintained in [components.yml](components.yml).
 - **No implicit code vendoring.** Registering a component does not copy, rewrite, or merge its source tree into this repository.
 - **Incus remains the common engine.** Platform toolkits integrate with the Incus engine while preserving platform-specific packaging and lifecycle behavior.
 - **Image infrastructure is a first-class component.** The image server is part of the subsystem architecture, not an unrelated utility.
+- **Migration is capability-gated.** A registered migration integration does not imply that every guest backend, OS or architecture can import every source system.
 
 ## Planned integration work
 
@@ -30,6 +32,9 @@ The machine-readable registry is maintained in [components.yml](components.yml).
 2. Add a compatibility matrix covering Incus versions, host platforms, guest targets, and image formats.
 3. Add cross-repository integration checks and release coordination.
 4. Document the build, image publication, provisioning, and guest lifecycle paths end-to-end.
+5. Define and validate the BDFS/UltraSwitch migration contract, including per-backend capability reporting, user consent, import, rollback and restore conformance.
+
+See [the UltraSwitch migration contract](docs/ultraswitch-migration-contract.md). It is an architecture contract; production migration is not yet implemented.
 
 ## Ecosystem automation
 
