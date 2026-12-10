@@ -35,3 +35,9 @@ components:
     repository: Interested-Deving-1896/incus-image-server
     platform: cross-platform
     role: Incus image publication and serving infrastructure
+
+  - id: ultraswitch-migration
+    name: UltraSwitch Migration Integration
+    repository: Interested-Deving-1896/btrfs-dwarfs-framework
+    platform: cross-platform
+    role: BDFS-coordinated inventory, backup staging and migration contract for approved imports into compatible IES guests; staged, not production-ready
