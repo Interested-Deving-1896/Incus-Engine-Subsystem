@@ -55,6 +55,10 @@ api_get() {
 
 api_post() {
   local url="$1" data="$2"
+  if [[ "${DRY_RUN}" == "true" ]]; then
+    dry "suppressed POST to ${url}"
+    return 0
+  fi
   curl --disable --silent -X POST "${AUTH[@]}" \
     -H "Content-Type: application/json" \
     --data "$data" "$url"
