@@ -1,18 +1,9 @@
 name: Vouch Check PR
 
-# Hybrid A/B/C trust gate for pull requests.
-# Reads .github/VOUCHED.td and the PR's changed paths to select a response:
-#
-#   Path C — denounced author    → auto-close, comment
-#   Path B — unknown + sensitive → fail check, comment (PR stays open)
-#   Path A — unknown + safe      → warn label + comment, check passes
-#   PASS   — vouched / bot / collaborator → no action
-#
-# Sensitive paths: .github/workflows/, scripts/, config/,
-#                  registered-imports.json, .github/VOUCHED*.td
-
+# Read-only trust assessment. The script is loaded from the trusted base
+# revision and cannot mutate PR or repository state.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 
 concurrency:
@@ -21,29 +12,31 @@ concurrency:
 
 permissions:
   contents: read
-  pull-requests: write
-  issues: write
+  pull-requests: read
+  issues: read
 
 jobs:
   check:
-    name: Vouch Check
+    name: Vouch Check (read-only)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout
+      - name: Checkout trusted base revision
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
         with:
-          ref: main
+          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 1
+          persist-credentials: false
 
-      - name: Run vouch check
+      - name: Run report-only vouch check
         id: vouch
         env:
-          GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
           REPO: ${{ github.repository }}
           VOUCHED_FILE: .github/VOUCHED.td
-          DRY_RUN: "false"
+          DRY_RUN: "true"
           REQUIRE_VOUCH_ON_SENSITIVE: "true"
         run: bash scripts/vouch-check-pr.sh
 
@@ -54,8 +47,8 @@ jobs:
         run: |
           echo "Vouch status: ${STATUS:-unknown}"
           case "${STATUS:-}" in
-            vouched|skipped) echo "✅ Contributor is trusted" ;;
-            warned)          echo "⚠️ Unknown contributor — warn only (non-sensitive paths)" ;;
-            blocked)         echo "❌ Unknown contributor touching sensitive paths — merge blocked" ;;
-            denounced)       echo "❌ Denounced contributor — PR closed" ;;
+            vouched|skipped) echo "Contributor is trusted" ;;
+            warned)          echo "Unknown contributor — report only" ;;
+            blocked)         echo "Unknown contributor touching sensitive paths — report only" ;;
+            denounced)       echo "Denounced contributor — report only; no PR mutation" ;;
           esac
