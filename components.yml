@@ -35,3 +35,15 @@ components:
     repository: Interested-Deving-1896/incus-image-server
     platform: cross-platform
     role: Incus image publication and serving infrastructure
+
+  - id: os-build-engine
+    name: BDFS OS Build Engine
+    repository: Interested-Deving-1896/btrfs-dwarfs-framework
+    platform: cross-platform
+    role: Shared OS build API and family-specific build backends; produces verified artifacts and provenance, not publication
+
+  - id: chromiumos-stage3
+    name: ChromiumOS Stage3
+    repository: Interested-Deving-1896/chromiumos-stage3
+    platform: chromiumos
+    role: ChromiumOS stage3 family recipe/source integration consumed by the BDFS backend
