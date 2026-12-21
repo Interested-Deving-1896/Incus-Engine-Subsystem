@@ -44,10 +44,16 @@ digest before treating an output as reproducible. The current stage3 script
 uses dynamically resolved upstream revisions; it is therefore an integration
 candidate, not yet a reproducible BDFS build lock.
 
-incus-image-server currently contains a ChromiumOS stage3 workflow and image
-wrapper path. Reconcile those paths with the dedicated stage3 repository
-before selecting the authoritative board build. Avoid duplicate builds and
-do not treat a wrapper image as proof of stage3 build qualification.
+incus-image-server currently contains a second nested ChromiumOS stage3
+builder and image wrapper. The nested builder selects R146, while the
+standalone chromiumos-stage3 repository currently selects R144. The wrapper
+resolves `reven` releases from `sebanc/chromiumos-stage3` and non-`reven`
+releases from `OSPF1896/incus-image-server`, not from the standalone
+Interested-Deving-1896/chromiumos-stage3 repository. Reconcile board configs,
+overlays, patches, release consumers and output formats before migrating to
+the standalone repository as BDFS's canonical owned recipe. Avoid duplicate
+builds and do not treat a wrapper image as proof of stage3 build
+qualification.
 
 ## Evidence and safety
 
