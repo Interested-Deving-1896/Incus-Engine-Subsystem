@@ -16,6 +16,14 @@ This repository is the integration and architecture entry point for the Incus pl
 
 The machine-readable registry is maintained in [components.yml](components.yml).
 
+## OS build and image delivery
+
+The cross-component build-to-runtime contract is documented in
+[docs/os-build-integration.md](docs/os-build-integration.md). BDFS owns OS
+build execution, chromiumos-stage3 supplies the ChromiumOS family recipe,
+and incus-image-server owns image ingestion and serving. IES coordinates
+compatibility and end-to-end evidence; it is not a competing build engine.
+
 ## Integration principles
 
 - **Repository ownership stays explicit.** Each component repository remains independently versioned and is the source of truth for its implementation.
