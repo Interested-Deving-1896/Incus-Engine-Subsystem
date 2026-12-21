@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "target_id": "kde-neon-user-noble-amd64",
+  "os": {
+    "id": "ubuntu",
+    "version": "24.04"
+  },
+  "architecture": "x86_64",
+  "abi": "gnu",
+  "libc": {
+    "name": "glibc"
+  },
+  "userspace": {
+    "provider": "bdfs",
+    "id": "ubuntu-noble"
+  },
+  "execution_mode": "virtual_machine",
+  "required_capabilities": [
+    "chroot",
+    "live-build",
+    "loop_devices"
+  ],
+  "resources": {
+    "cpu": 4,
+    "memory_mib": 8192,
+    "disk_gib": 40
+  },
+  "provenance": {
+    "source_repository": "Interested-Deving-1896/kde-neon-editions",
+    "source_commit": "0000000000000000000000000000000000000000",
+    "source_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}
