@@ -1,5 +1,9 @@
 import copy
+import json
+from pathlib import Path
 import unittest
+
+from jsonschema import Draft202012Validator
 
 from tools.aie_incus_admission import admit_request, validate_policy
 
@@ -35,6 +39,13 @@ def request():
 
 
 class IncusAdmissionTests(unittest.TestCase):
+    def test_fail_closed_example_matches_json_schema(self):
+        root = Path(__file__).resolve().parents[1]
+        schema = json.loads((root / "schemas/aie-incus-disposable-policy.schema.json").read_text())
+        example = json.loads((root / "examples/aie-incus-disposable-policy.example.json").read_text())
+        Draft202012Validator.check_schema(schema)
+        self.assertEqual(list(Draft202012Validator(schema).iter_errors(example)), [])
+
     def test_example_policy_is_valid_but_fail_closed(self):
         self.assertEqual(validate_policy(policy()), [])
         result = admit_request(policy(), request())
