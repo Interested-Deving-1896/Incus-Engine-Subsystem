@@ -4,6 +4,16 @@ on:
   pull_request:
     paths:
       - schemas/agnostic-incus-target.schema.json
+      - schemas/aie-incus-disposable-policy.schema.json
+      - tools/aie_incus_admission.py
+      - tests/test_aie_incus_admission.py
+      - examples/aie-incus-disposable-policy.example.json
+      - docs/aie-incus-disposable-provider-admission.md
+      - schemas/aie-incus-disposable-policy.schema.json
+      - tools/aie_incus_admission.py
+      - tests/test_aie_incus_admission.py
+      - examples/aie-incus-disposable-policy.example.json
+      - docs/aie-incus-disposable-provider-admission.md
       - tools/validate-aie-target.py
       - tools/plan-aie-target.py
       - tools/aie_mock_lifecycle.py
@@ -45,12 +55,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
       - name: Check schema JSON syntax
-        run: python3 -m json.tool schemas/agnostic-incus-target.schema.json > /dev/null
+        run: python3 -m json.tool schemas/agnostic-incus-target.schema.json > /dev/null && python3 -m json.tool schemas/aie-incus-disposable-policy.schema.json > /dev/null
       - name: Install pinned JSON Schema test dependency
         run: python3 -m pip install 'jsonschema==4.23.0'
       - name: Compile validator and tests
-        run: python3 -m py_compile tools/validate-aie-target.py tools/plan-aie-target.py tools/aie_mock_lifecycle.py tests/test_validate_aie_target.py tests/test_plan_aie_target.py tests/test_aie_target_schema.py tests/test_aie_mock_lifecycle.py
+        run: python3 -m py_compile tools/validate-aie-target.py tools/plan-aie-target.py tools/aie_mock_lifecycle.py tests/test_validate_aie_target.py tests/test_plan_aie_target.py tests/test_aie_target_schema.py tests/test_aie_mock_lifecycle.py tools/aie_incus_admission.py tests/test_aie_incus_admission.py
       - name: Run validator and schema conformance tests
         run: python3 -m unittest discover -s tests -p 'test_*aie_target*.py' -v
       - name: Run mock lifecycle conformance tests
         run: python3 -m unittest discover -s tests -p 'test_aie_mock_lifecycle.py' -v
+
+      - name: Run disposable Incus admission policy tests
+        run: python3 -m unittest discover -s tests -p 'test_aie_incus_admission.py' -v
