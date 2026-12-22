@@ -34,12 +34,13 @@ def _identifier(value: Any, pattern: re.Pattern[str]) -> bool:
 
 
 def _string_list(value: Any, pattern: re.Pattern[str] | None = None) -> bool:
-    if not isinstance(value, list) or len(value) != len(set(value)) if isinstance(value, list) else True:
+    if not isinstance(value, list):
         return False
-    return all(
-        isinstance(item, str) and item and (pattern is None or pattern.fullmatch(item))
-        for item in value
-    )
+    if any(not isinstance(item, str) or not item for item in value):
+        return False
+    if len(value) != len(set(value)):
+        return False
+    return pattern is None or all(pattern.fullmatch(item) for item in value)
 
 
 def _resources_valid(value: Any) -> bool:
