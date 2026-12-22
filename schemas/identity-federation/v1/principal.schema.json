@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://incus-engine-subsystem.openos-project.org/schemas/identity-federation/v1/principal.schema.json",
+  "title": "IES Federated Identity Principal v1",
+  "description": "A non-secret, platform-neutral identity record. It is not an OS account database or credential store.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "principalId", "revision", "displayName", "accountState", "attributes", "mappings", "provenance"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "principalId": { "type": "string", "format": "uuid" },
+    "revision": { "type": "integer", "minimum": 1 },
+    "displayName": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "accountState": { "enum": ["active", "suspended", "tombstoned"] },
+    "attributes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "preferredUsername": { "type": "string", "pattern": "^[a-z_][a-z0-9_.-]{0,31}$" },
+        "fullName": { "type": "string", "maxLength": 256 },
+        "email": { "type": "string", "format": "email", "maxLength": 320 },
+        "locale": { "type": "string", "maxLength": 64 },
+        "timezone": { "type": "string", "maxLength": 128 }
+      }
+    },
+    "mappings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["targetId", "platform", "nativeAccountId", "mappingState"],
+        "properties": {
+          "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "platform": { "enum": ["linux", "android", "macos", "windows", "other"] },
+          "nativeAccountId": { "type": "string", "minLength": 1, "maxLength": 256 },
+          "uid": { "type": "integer", "minimum": 0 },
+          "gid": { "type": "integer", "minimum": 0 },
+          "sid": { "type": "string", "maxLength": 256 },
+          "homePath": { "type": "string", "maxLength": 4096 },
+          "mappingState": { "enum": ["planned", "present", "drifted", "disabled", "unknown"] }
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["authorityId", "sourceRevision", "observedAt"],
+      "properties": {
+        "authorityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sourceRevision": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "observedAt": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

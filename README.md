@@ -34,3 +34,9 @@ The machine-readable registry is maintained in [components.yml](components.yml).
 ## Ecosystem automation
 
 The subsystem is registered with [Fork-Sync-All](https://github.com/Interested-Deving-1896/fork-sync-all) for the `infra-core` profile. OSP/OOC mirror setup is managed centrally by the Fork-Sync-All mirror workflows; this repository does not independently push to downstream mirrors.
+
+## Federated guest identity
+
+The proposed [BDFS–IES Identity Federation v1 contract](docs/identity-federation-v1.md) defines stable principal IDs and target-local account mappings across Linux, Android/Waydroid, macOS and Windows guests. BDFS owns principal authority and home-data lifecycle; IES owns the Incus guest adapter boundary; KIM is a management consumer.
+
+Status: contract-only and not production-ready. The schema, fixtures and negative tests are in the [identity-federation contract PR](https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/pull/27). No guest account mutation or credential synchronization is enabled.
