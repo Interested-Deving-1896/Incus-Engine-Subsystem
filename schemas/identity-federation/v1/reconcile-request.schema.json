@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://incus-engine-subsystem.openos-project.org/schemas/identity-federation/v1/reconcile-request.schema.json",
+  "title": "IES Identity Reconciliation Request v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "requestId", "principalId", "principalRevision", "authorityId", "targetId", "direction", "mode", "requestedFields", "policyRef"],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "requestId": { "type": "string", "format": "uuid" },
+    "principalId": { "type": "string", "format": "uuid" },
+    "principalRevision": { "type": "integer", "minimum": 1 },
+    "authorityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+    "direction": { "enum": ["authority-to-target", "target-to-authority-proposal", "peer-via-authority"] },
+    "mode": { "enum": ["inspect", "plan", "reconcile"] },
+    "requestedFields": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["displayName", "preferredUsername", "fullName", "email", "locale", "timezone", "accountState", "nativeAccountMapping"] },
+      "minItems": 1
+    },
+    "policyRef": { "type": "string", "minLength": 1, "maxLength": 256 },
+    "approvalRef": { "type": "string", "maxLength": 256 },
+    "dryRun": { "type": "boolean", "default": true }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "mode": { "const": "reconcile" } }, "required": ["mode"] },
+      "then": { "properties": { "dryRun": { "const": false }, "approvalRef": { "type": "string", "minLength": 1 } }, "required": ["approvalRef"] }
+    },
+    {
+      "if": { "properties": { "direction": { "const": "target-to-authority-proposal" } }, "required": ["direction"] },
+      "then": { "properties": { "mode": { "enum": ["inspect", "plan"] } } }
+    }
+  ]
+}
