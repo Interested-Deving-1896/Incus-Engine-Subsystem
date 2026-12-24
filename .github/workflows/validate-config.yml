@@ -100,6 +100,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       managed: ${{ steps.fsa.outputs.managed }}
+      fsa_layout: ${{ steps.layout.outputs.fsa_layout }}
     steps:
       - name: Harden runner
         uses: step-security/harden-runner@dc2769abcc0fcfbadfc1df54081c1608579ef6b2 # ratchet:step-security/harden-runner@v2
@@ -126,11 +127,48 @@ jobs:
             echo "managed=false" >> "$GITHUB_OUTPUT"
             echo "Autonomous mode — fork-sync-all-specific validators will be skipped."
           fi
+      - name: Detect FSA control-plane layout
+        id: layout
+        run: |
+          required_files=(
+            config/gitlab-subgroups.yml
+            config/live-chain-manifest.json
+            config/workflow-cost-profiles.yml
+            config/workflow-priority-tiers.yml
+            config/agent-budget.yml
+            config/template-manifest.yml
+            config/template-consumers.yml
+            registered-imports.json
+            .yamllint.yml
+            scripts/validate-gitlab-subgroups.py
+            scripts/validate-live-chain-manifest.py
+            scripts/validate-workflow-guards.py
+            scripts/validate-workflow-shell.py
+            scripts/validate-registered-imports.py
+            scripts/validate-cost-profiles.py
+            scripts/validate-agent-budget-config.py
+            scripts/validate-priority-tiers.py
+            scripts/validate-template-config.py
+            scripts/write-summary.sh
+          )
+          missing=0
+          for path in "${required_files[@]}"; do
+            if [[ ! -f "$path" ]]; then
+              echo "Missing FSA control-plane file: $path"
+              missing=1
+            fi
+          done
+          if [[ "$missing" -eq 0 && -d tests ]]; then
+            echo "fsa_layout=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "fsa_layout=false" >> "$GITHUB_OUTPUT"
+            echo "FSA-managed consumer without the complete FSA control-plane layout; root FSA-only validators will be skipped."
+          fi
 
   validate-gitlab-subgroups:
     name: Validate gitlab-subgroups.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -156,7 +194,7 @@ jobs:
   validate-live-chain-manifest:
     name: Validate live-chain admission manifest
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -180,7 +218,7 @@ jobs:
   validate-workflow-guards:
     name: Validate workflow guards and GitLab CI refs
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -213,7 +251,7 @@ jobs:
   validate-registered-imports:
     name: Validate registered-imports.json
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -237,7 +275,7 @@ jobs:
   validate-cost-profiles:
     name: Validate workflow-cost-profiles.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -261,7 +299,7 @@ jobs:
   validate-agent-budget:
     name: Validate agent-budget.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -285,7 +323,7 @@ jobs:
   validate-priority-tiers:
     name: Validate workflow-priority-tiers.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -309,7 +347,7 @@ jobs:
   validate-template-config:
     name: Validate template-manifest.yml and template-consumers.yml
     needs: fsa-check
-    if: needs.fsa-check.outputs.managed == 'true'
+    if: needs.fsa-check.outputs.managed == 'true' && needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -332,6 +370,8 @@ jobs:
 
   pytest:
     name: Validator unit tests
+    needs: fsa-check
+    if: needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -366,6 +406,8 @@ jobs:
 
   lint-yaml:
     name: Lint YAML config files
+    needs: fsa-check
+    if: needs.fsa-check.outputs.fsa_layout == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

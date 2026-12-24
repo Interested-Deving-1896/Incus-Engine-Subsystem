@@ -14,7 +14,7 @@ This repository is the integration and architecture entry point for the Incus pl
 | Windows toolkit | Windows | Windows-specific Incus tooling and integration | [incus-windows-toolkit](https://github.com/Interested-Deving-1896/incus-windows-toolkit) |
 | Image server | Cross-platform image infrastructure | Incus image publication and serving | [incus-image-server](https://github.com/Interested-Deving-1896/incus-image-server) |
 
-The machine-readable registry is maintained in [components.yml](components.yml).
+The machine-readable registry is maintained in [components.yml](components.yml). The initial Python Incus runtime provider is published under [runtime/python](runtime/python/README.md).
 
 ## Integration principles
 
@@ -26,7 +26,7 @@ The machine-readable registry is maintained in [components.yml](components.yml).
 
 ## Planned integration work
 
-1. Define versioned interfaces between the platform toolkits and image infrastructure.
+1. Evolve the initial Python Incus runtime provider into a fully versioned capability-negotiated interface for downstream consumers.
 2. Add a compatibility matrix covering Incus versions, host platforms, guest targets, and image formats.
 3. Add cross-repository integration checks and release coordination.
 4. Document the build, image publication, provisioning, and guest lifecycle paths end-to-end.
