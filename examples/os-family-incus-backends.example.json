@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "ies_repository": "Interested-Deving-1896/Incus-Engine-Subsystem",
+  "contract": {
+    "runtime": "ies-runtime-v1",
+    "image_test": "agnostic-incus-engine-v1",
+    "status": "draft_unmerged"
+  },
+  "production_enabled": false,
+  "source_sync_owner": "Interested-Deving-1896/fork-sync-all",
+  "families": {
+    "xnulinux": {
+      "status": "contract_only",
+      "targets": {
+        "macos": {"component": "macos-toolkit", "adapter": "xnulinux-macos", "validation": "not_run", "production_enabled": false},
+        "ios": {"component": null, "adapter": "xnulinux-ios", "validation": "not_run", "availability": "blocked_dedicated_backend_and_device_evidence", "production_enabled": false},
+        "ipados": {"component": null, "adapter": "xnulinux-ipados", "validation": "not_run", "availability": "blocked_dedicated_backend_and_device_evidence", "production_enabled": false}
+      }
+    },
+    "ntlinux": {
+      "status": "contract_only",
+      "targets": {
+        "windows": {"component": "windows-toolkit", "adapter": "ntlinux-windows", "validation": "not_run", "production_enabled": false},
+        "reactos": {"component": "windows-toolkit", "adapter": "ntlinux-reactos", "validation": "not_run", "availability": "independent_qualification_required", "production_enabled": false},
+        "libernt": {"component": "windows-toolkit", "adapter": "ntlinux-libernt", "validation": "not_run", "availability": "independent_qualification_required", "production_enabled": false}
+      }
+    },
+    "gkilinux": {
+      "status": "contract_only",
+      "targets": {
+        "gki_kernel_build": {"component": "linux-toolkit", "adapter": "gkilinux-kernel-build", "validation": "not_run", "availability": "build_artifact_only_until_exact_guest_backend_qualified", "production_enabled": false},
+        "android_userspace": {"component": "waydroid-toolkit", "adapter": "gkilinux-android-userspace", "validation": "not_run", "availability": "separate_userspace_workload_only", "production_enabled": false}
+      }
+    }
+  }
+}
