@@ -47,13 +47,26 @@ jobs:
   build:
     if: "!contains(github.event.head_commit.message, '[skip ci]')"
     name: Build book
+    outputs:
+      book_ready: ${{ steps.book_config.outputs.ready }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # ratchet:actions/checkout@v7
 
+      - name: Detect mdBook configuration
+        id: book_config
+        shell: bash
+        run: |
+          if [[ -f book.toml ]]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Skipping mdBook build: this repository has no root book.toml."
+          fi
+
       - name: Cache cargo
-        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        if: ${{ steps.book_config.outputs.ready == 'true' && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
         uses: actions/cache@2c8a9bd7457de244a408f35966fab2fb45fda9c8 # ratchet:actions/cache@v6
         with:
           path: |
@@ -63,6 +76,7 @@ jobs:
           key: mdbook-${{ env.MDBOOK_VERSION }}
 
       - name: Install mdBook
+        if: ${{ steps.book_config.outputs.ready == 'true' }}
         run: |
           if ! command -v mdbook &>/dev/null || [[ "$(mdbook --version)" != *"$MDBOOK_VERSION"* ]]; then
             cargo install mdbook --version "$MDBOOK_VERSION" --locked
@@ -71,19 +85,23 @@ jobs:
           fi
 
       - name: Stage root docs into DOCS/
+        if: ${{ steps.book_config.outputs.ready == 'true' }}
         run: |
+          mkdir -p DOCS
           sed 's#](DOCS/#](#g' README.md > DOCS/README.md
           cp AGENTS.md DOCS/AGENTS.md
           # DOCS/workflow-triggers.md is committed and kept in sync by
           # update-workflow-triggers-doc.yml — no copy needed here.
 
       - name: Reconcile identity assets
+        if: ${{ steps.book_config.outputs.ready == 'true' }}
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_REPOSITORY_OWNER: ${{ github.repository_owner }}
         run: bash scripts/reconcile-identity-assets.sh
 
       - name: Patch book.toml for this instance
+        if: ${{ steps.book_config.outputs.ready == 'true' }}
         run: |
           ACTIVE="assets/brand/.active"
           PATCH="${ACTIVE}/book-toml-patch.py"
@@ -96,19 +114,21 @@ jobs:
           fi
 
       - name: Build
+        if: ${{ steps.book_config.outputs.ready == 'true' }}
         run: mdbook build
 
       - name: Validate rendered documentation links
+        if: ${{ steps.book_config.outputs.ready == 'true' }}
         run: >-
           python3 scripts/check_rendered_links.py book
           --site-prefix /fork-sync-all/
 
       - name: Restore book.toml
-        if: always()
+        if: always() && steps.book_config.outputs.ready == 'true'
         run: git checkout -- book.toml
 
       - name: Upload Pages artifact
-        if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+        if: ${{ steps.book_config.outputs.ready == 'true' && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # ratchet:actions/upload-pages-artifact@v5
         with:
           path: book
@@ -116,7 +136,7 @@ jobs:
   deploy:
     name: Deploy to Pages
     needs: build
-    if: ${{ inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
+    if: ${{ needs.build.outputs.book_ready == 'true' && inputs.dry_run != true && github.event.inputs.dry_run != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment:
