@@ -47,13 +47,20 @@ FUSE passthrough is an optional optimization whose availability depends on Andro
 
 Reference: https://source.android.com/docs/core/storage/fuse-passthrough
 
-### Community source audit still outstanding
+### Community source audit (pinned snapshot; reuse not approved)
 
-The supplied repositories are recorded as research inputs, not approved dependencies:
-- https://github.com/Interested-Deving-1896/fuse-mainly-android
-- https://github.com/agnostic-apollo/fuse
+Both supplied repositories were inspected through their default master branches. They resolve to the same latest commit, d5f5d1dce80924b1a7766abf96c598e10361e3f0 (2019-11-01, "Updated Readme.md"), and the same source snapshot. This establishes content parity at that revision, not active maintenance or independent validation.
 
-Before vendoring or linking either into a build, record immutable commit, license/SPDX identifier, upstream relationship, maintenance evidence, Android/API range, build requirements, privilege/root assumptions, SELinux interactions and whether the code is a library, daemon, test helper or device-specific fork. This change does not assert that either repository has passed that audit.
+- https://github.com/Interested-Deving-1896/fuse-mainly-android/tree/d5f5d1dce80924b1a7766abf96c598e10361e3f0
+- https://github.com/agnostic-apollo/fuse/tree/d5f5d1dce80924b1a7766abf96c598e10361e3f0
+
+The README describes an old libfuse 2.9.7 lineage initially based on a LineageOS Android external-fuse tree, with Android/NDK/Termux patches. Its own README calls out an unresolved directory-entry permission-cache security issue and warns against assuming correct multi-user permission behavior. Treat that warning as a security-review blocker until source-level analysis establishes whether it applies to the intended build and kernel combination.
+
+The checked tree contains COPYING (GPL-2.0), COPYING.LIB (LGPL-2.1) and an Android NDK build script whose header says MIT. This is a mixed per-file licensing signal, not a completed SPDX inventory or legal clearance. Do not classify the whole repository under a single license without auditing file-level headers and provenance.
+
+The checked NDK script states that fusermount uses Bionic functions available from Android API 21, requires NDK r15 or later for the referenced timestamp members, and produces dynamically linked Android binaries. The README describes the rclone mount use case as requiring root. Therefore classify this source as an old Android/Termux-oriented libfuse/fusermount port and build helper—not as a general ordinary-app mount API, platform storage manager, or production-ready AOSP storage backend.
+
+Before vendoring or linking either repository into a build, complete a file-level SPDX/license inventory, upstream ancestry and patch diff, security review of permission/cache behavior, reproducible build, supported Android/kernel/API matrix, privilege/SELinux analysis and maintenance plan. The two repositories are not approved dependencies by this research snapshot.
 
 ## Capability profile v1
 
