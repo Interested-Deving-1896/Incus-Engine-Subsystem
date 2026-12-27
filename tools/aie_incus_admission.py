@@ -133,10 +133,19 @@ def admit_request(policy: Any, request: Any) -> dict[str, Any]:
 
     # The policy schema deliberately fixes enabled/designated to false. Even a
     # perfectly shaped request therefore cannot be admitted for live execution.
-    reasons.append("live_provider_not_enabled_or_operator_designated")
+    # Invalid request data is distinct from a valid request denied by the
+    # deliberately disabled, non-designated provider policy.
+    if reasons:
+        return {
+            "decision": "rejected",
+            "side_effects": False,
+            "provider_id": policy["provider_id"],
+            "reasons": reasons,
+        }
+
     return {
-        "decision": "blocked" if not errors else "rejected",
+        "decision": "blocked",
         "side_effects": False,
         "provider_id": policy["provider_id"],
-        "reasons": reasons,
+        "reasons": ["live_provider_not_enabled_or_operator_designated"],
     }
