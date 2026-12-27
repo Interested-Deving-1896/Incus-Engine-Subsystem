@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "android.invalid.app-passthrough",
+  "platform": { "family": "android", "release": "synthetic", "api_level": 35, "build_type": "user" },
+  "device": { "product": null, "board": null, "architecture": "arm64", "bionic_abi": "arm64-v8a" },
+  "kernel": { "release": null, "fuse_enabled": "yes", "passthrough_feature": "no", "config_revision": null },
+  "fuse": { "protocol": null, "implementation": "aosp-libfuse", "implementation_revision": null, "mount_context": "ordinary-app", "tradefed_manager": "not-applicable" },
+  "storage": { "media_provider": "present", "media_provider_revision": null, "scoped_storage_policy": "unknown", "volume_manager": "vold", "fstab_fs_mgr_profile": null },
+  "security": { "selinux_mode": "enforcing", "selinux_domain": null, "mount_namespace": "app", "privilege_requirement": "app-sandbox", "app_data_policy": "unknown" },
+  "capabilities": { "source_present": "unknown", "buildable": "unknown", "device_detected": "unknown", "api_compatible": "unknown", "mount_capable": "supported", "policy_compliant": "supported", "passthrough": "supported", "verified": "supported", "runtime_qualified": "supported" },
+  "evidence": { "source": "synthetic negative fixture", "revision": null, "method": "schema-fixture", "observed_at": "2026-12-27T00:00:00Z", "expires_at": null, "notes": "Must fail: claims passthrough without kernel support, and policy compliance without preserved scoped-storage policy." }
+}
