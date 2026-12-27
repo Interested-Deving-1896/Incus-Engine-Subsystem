@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/main/schemas/platform/android-fuse/v1/profile.schema.json",
+  "title": "IES Android FUSE capability profile",
+  "description": "Offline evidence record for Android/AOSP FUSE and storage integration. It does not grant mount authority.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "profile_id", "platform", "device", "kernel", "fuse", "storage", "security", "capabilities", "evidence"],
+  "properties": {
+    "schema_version": { "const": "1.0.0" },
+    "profile_id": { "type": "string", "minLength": 3, "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9._-]+$" },
+    "platform": {
+      "type": "object", "additionalProperties": false,
+      "required": ["family", "release", "api_level", "build_type"],
+      "properties": {
+        "family": { "const": "android" },
+        "release": { "type": "string", "minLength": 1 },
+        "api_level": { "type": "integer", "minimum": 1 },
+        "build_type": { "enum": ["user", "userdebug", "eng", "emulator", "unknown"] }
+      }
+    },
+    "device": {
+      "type": "object", "additionalProperties": false,
+      "required": ["product", "board", "architecture", "bionic_abi"],
+      "properties": {
+        "product": { "type": ["string", "null"] },
+        "board": { "type": ["string", "null"] },
+        "architecture": { "enum": ["arm64", "arm", "x86_64", "x86", "riscv64", "unknown"] },
+        "bionic_abi": { "type": "string", "minLength": 1 }
+      }
+    },
+    "kernel": {
+      "type": "object", "additionalProperties": false,
+      "required": ["release", "fuse_enabled", "passthrough_feature"],
+      "properties": {
+        "release": { "type": ["string", "null"] },
+        "fuse_enabled": { "enum": ["yes", "no", "unknown"] },
+        "passthrough_feature": { "enum": ["yes", "no", "unknown"] },
+        "config_revision": { "type": ["string", "null"] }
+      }
+    },
+    "fuse": {
+      "type": "object", "additionalProperties": false,
+      "required": ["protocol", "implementation", "mount_context", "tradefed_manager"],
+      "properties": {
+        "protocol": { "type": ["string", "null"] },
+        "implementation": { "enum": ["aosp-libfuse", "upstream-libfuse", "custom", "tradefed-cas-fuse", "unknown"] },
+        "implementation_revision": { "type": ["string", "null"] },
+        "mount_context": { "enum": ["tradefed-test", "platform-system", "engineering-test", "ordinary-app", "unknown"] },
+        "tradefed_manager": { "enum": ["available", "unavailable", "unknown", "not-applicable"] }
+      }
+    },
+    "storage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["media_provider", "scoped_storage_policy", "volume_manager"],
+      "properties": {
+        "media_provider": { "enum": ["present", "absent", "unknown"] },
+        "media_provider_revision": { "type": ["string", "null"] },
+        "scoped_storage_policy": { "enum": ["preserved", "not-tested", "violated", "unknown"] },
+        "volume_manager": { "enum": ["vold", "other-platform-service", "unknown"] },
+        "fstab_fs_mgr_profile": { "type": ["string", "null"] }
+      }
+    },
+    "security": {
+      "type": "object", "additionalProperties": false,
+      "required": ["selinux_mode", "mount_namespace", "privilege_requirement", "app_data_policy"],
+      "properties": {
+        "selinux_mode": { "enum": ["enforcing", "permissive", "disabled", "unknown"] },
+        "selinux_domain": { "type": ["string", "null"] },
+        "mount_namespace": { "enum": ["platform", "tradefed", "isolated-test", "app", "unknown"] },
+        "privilege_requirement": { "enum": ["platform", "root", "shell", "app-sandbox", "none", "unknown"] },
+        "app_data_policy": { "enum": ["preserved", "not-tested", "violated", "unknown"] }
+      }
+    },
+    "capabilities": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source_present", "buildable", "device_detected", "api_compatible", "mount_capable", "policy_compliant", "passthrough", "verified", "runtime_qualified"],
+      "properties": {
+        "source_present": { "$ref": "#/$defs/status" },
+        "buildable": { "$ref": "#/$defs/status" },
+        "device_detected": { "$ref": "#/$defs/status" },
+        "api_compatible": { "$ref": "#/$defs/status" },
+        "mount_capable": { "$ref": "#/$defs/status" },
+        "policy_compliant": { "$ref": "#/$defs/status" },
+        "passthrough": { "$ref": "#/$defs/status" },
+        "verified": { "$ref": "#/$defs/status" },
+        "runtime_qualified": { "$ref": "#/$defs/status" }
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["source", "revision", "method", "observed_at", "expires_at"],
+      "properties": {
+        "source": { "type": "string", "minLength": 1 },
+        "revision": { "type": ["string", "null"] },
+        "method": { "enum": ["source-audit", "schema-fixture", "emulator-test", "device-test", "tradefed-test", "manual-inspection"] },
+        "observed_at": { "type": "string", "format": "date-time" },
+        "expires_at": { "type": ["string", "null"], "format": "date-time" },
+        "notes": { "type": "string", "maxLength": 2000 }
+      }
+    }
+  },
+  "$defs": {
+    "status": { "enum": ["supported", "unsupported", "unavailable", "degraded", "unknown", "not-tested"] }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "capabilities": { "properties": { "passthrough": { "const": "supported" } }, "required": ["passthrough"] } }, "required": ["capabilities"] },
+      "then": {
+        "properties": {
+          "kernel": { "properties": { "passthrough_feature": { "const": "yes" } } },
+          "fuse": { "properties": { "mount_context": { "enum": ["platform-system", "engineering-test", "tradefed-test"] } } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "capabilities": { "properties": { "policy_compliant": { "const": "supported" } }, "required": ["policy_compliant"] } }, "required": ["capabilities"] },
+      "then": { "properties": { "storage": { "properties": { "scoped_storage_policy": { "const": "preserved" } }, "required": ["scoped_storage_policy"] } } }
+    }
+  ]
+}
