@@ -71,6 +71,31 @@ class IncusAdmissionTests(unittest.TestCase):
             candidate[key] = value
             self.assertIn(reason, admit_request(policy(), candidate)["reasons"])
 
+    def test_malformed_allowlist_and_limit_requests_are_rejected(self):
+        cases = []
+        candidate = request()
+        candidate["profile"] = ""
+        cases.append(candidate)
+        candidate = request()
+        candidate["image_fingerprint"] = "not-a-fingerprint"
+        cases.append(candidate)
+        candidate = request()
+        candidate["resources"]["cpu"] = 0
+        cases.append(candidate)
+        candidate = request()
+        candidate["lease_seconds"] = 0
+        cases.append(candidate)
+
+        for candidate in cases:
+            with self.subTest(candidate=candidate):
+                result = admit_request(policy(), candidate)
+                self.assertEqual(result["decision"], "rejected")
+                self.assertFalse(result["side_effects"])
+                self.assertNotIn(
+                    "live_provider_not_enabled_or_operator_designated",
+                    result["reasons"],
+                )
+
     def test_instance_type_and_resource_limits_fail_closed(self):
         candidate = request()
         candidate["instance_type"] = "virtual-machine"
