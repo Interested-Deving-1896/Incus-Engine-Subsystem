@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Interested-Deving-1896/Incus-Engine-Subsystem/blob/main/schemas/aie-incus-disposable-policy.schema.json",
+  "title": "AIE disposable Incus provider admission policy",
+  "description": "Fail-closed allowlist for a future live Incus provider. This policy does not contain credentials or authorize production resources.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "provider_id", "enabled", "disposable_project", "allowed_profiles", "allowed_images", "allowed_instance_types", "allowed_workloads", "max_resources", "max_lease_seconds"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "provider_id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9._-]*$" },
+    "enabled": { "type": "boolean", "const": false },
+    "disposable_project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "operator_designated"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$" },
+        "operator_designated": { "const": false, "type": "boolean" }
+      }
+    },
+    "allowed_profiles": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 128 } },
+    "allowed_images": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[0-9a-f]{64}$" } },
+    "allowed_instance_types": { "type": "array", "uniqueItems": true, "items": { "enum": ["container", "virtual-machine"] } },
+    "allowed_workloads": { "type": "array", "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-z0-9][a-z0-9._-]*$" } },
+    "max_resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cpu", "memory_mib", "disk_gib"],
+      "properties": {
+        "cpu": { "type": "integer", "minimum": 1, "maximum": 256 },
+        "memory_mib": { "type": "integer", "minimum": 256, "maximum": 1048576 },
+        "disk_gib": { "type": "integer", "minimum": 1, "maximum": 65536 }
+      }
+    },
+    "max_lease_seconds": { "type": "integer", "minimum": 1, "maximum": 86400 }
+  }
+}

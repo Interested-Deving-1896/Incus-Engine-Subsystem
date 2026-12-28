@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "provider_id": "incus-disposable",
+  "enabled": false,
+  "disposable_project": {
+    "name": "operator-designated-project-required",
+    "operator_designated": false
+  },
+  "allowed_profiles": [],
+  "allowed_images": [],
+  "allowed_instance_types": [],
+  "allowed_workloads": [],
+  "max_resources": {
+    "cpu": 1,
+    "memory_mib": 256,
+    "disk_gib": 1
+  },
+  "max_lease_seconds": 300
+}
