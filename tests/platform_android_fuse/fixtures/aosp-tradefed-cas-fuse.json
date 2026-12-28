@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "profile_id": "aosp.tradefed.cas-fuse.synthetic",
+  "platform": { "family": "android", "release": "synthetic-aosp", "api_level": 35, "build_type": "eng" },
+  "device": { "product": "synthetic_product", "board": "synthetic_board", "architecture": "arm64", "bionic_abi": "arm64-v8a" },
+  "kernel": { "release": "synthetic-kernel", "fuse_enabled": "yes", "passthrough_feature": "unknown", "config_revision": null },
+  "fuse": { "protocol": "unknown", "implementation": "tradefed-cas-fuse", "implementation_revision": null, "mount_context": "tradefed-test", "tradefed_manager": "available" },
+  "storage": { "media_provider": "present", "media_provider_revision": null, "scoped_storage_policy": "not-tested", "volume_manager": "vold", "fstab_fs_mgr_profile": null },
+  "security": { "selinux_mode": "enforcing", "selinux_domain": null, "mount_namespace": "tradefed", "privilege_requirement": "shell", "app_data_policy": "not-tested" },
+  "capabilities": { "source_present": "unknown", "buildable": "unknown", "device_detected": "supported", "api_compatible": "unknown", "mount_capable": "supported", "policy_compliant": "not-tested", "passthrough": "unknown", "verified": "not-tested", "runtime_qualified": "not-tested" },
+  "evidence": { "source": "synthetic fixture only", "revision": null, "method": "schema-fixture", "observed_at": "2026-12-27T00:00:00Z", "expires_at": null, "notes": "Synthetic Trade Federation test-context profile; not device evidence and not an ordinary-app mount claim." }
+}
