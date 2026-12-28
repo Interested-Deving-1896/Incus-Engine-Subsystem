@@ -181,6 +181,12 @@ class MockAIEProvider:
             provider.leases[lease.lease_id] = lease
         return provider
 
+    @staticmethod
+    def _record_expiry(lease: Lease, now: int) -> None:
+        """Record the first observed expiry once across all lifecycle paths."""
+        if not any(event.get("event") == "lease_expired" for event in lease.evidence):
+            lease.evidence.append({"event": "lease_expired", "at": now})
+
     def provision(self, job_id: str, target_digest: str, now: int, lease_seconds: int) -> Lease:
         if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
             raise LifecycleError("job_id must be a bounded identifier")
@@ -197,8 +203,7 @@ class MockAIEProvider:
                 raise LifecycleError("cleaned lease identifiers cannot be reused")
             if existing.expires_at <= now and existing.state not in {"cancelled", "cleanup_failed"}:
                 existing.state = "expired"
-                if not existing.evidence or existing.evidence[-1].get("event") != "lease_expired":
-                    existing.evidence.append({"event": "lease_expired", "at": now})
+                self._record_expiry(existing, now)
                 raise LifecycleError("existing lease has expired")
             return existing
         lease = Lease(lease_id, job_id, target_digest, now + lease_seconds)
@@ -263,7 +268,7 @@ class MockAIEProvider:
         reconciled = []
         for lease in self.leases.values():
             if lease.state != "cleaned" and lease.expires_at <= now:
-                lease.evidence.append({"event": "lease_expired", "at": now})
+                self._record_expiry(lease, now)
                 reconciled.append(self.cleanup(lease.lease_id, now))
         return reconciled
 
@@ -276,7 +281,7 @@ class MockAIEProvider:
             raise LifecycleError(f"lease is not executable in state {lease.state}")
         if lease.expires_at <= now:
             lease.state = "expired"
-            lease.evidence.append({"event": "lease_expired", "at": now})
+            self._record_expiry(lease, now)
             raise LifecycleError("lease has expired")
         return lease
 
