@@ -98,6 +98,18 @@ class MockLifecycleTests(unittest.TestCase):
             self.provider.execute(self.lease.lease_id, {"success": True}, now=70)
         self.assertEqual(self.lease.state, "expired")
 
+    def test_repeated_expired_operations_record_expiry_once(self):
+        with self.assertRaisesRegex(LifecycleError, "expired"):
+            self.provider.execute(self.lease.lease_id, {"success": True}, now=70)
+        with self.assertRaisesRegex(LifecycleError, "expired"):
+            self.provider.execute(self.lease.lease_id, {"success": True}, now=71)
+        with self.assertRaisesRegex(LifecycleError, "existing lease has expired"):
+            self.provider.provision("job-123", self.target, now=72, lease_seconds=30)
+
+        expiry_events = [event for event in self.lease.evidence if event["event"] == "lease_expired"]
+        self.assertEqual(len(expiry_events), 1)
+        self.assertEqual(expiry_events[0]["at"], 70)
+
     def test_invalid_ids_digests_and_bounds_fail_closed(self):
         with self.assertRaises(LifecycleError):
             self.provider.provision("../host", self.target, now=0, lease_seconds=10)
