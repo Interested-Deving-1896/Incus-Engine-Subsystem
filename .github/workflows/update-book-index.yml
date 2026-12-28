@@ -47,11 +47,18 @@ jobs:
       - name: Install dependencies
         run: pip install pyyaml --quiet
 
-      - name: Stage README + AGENTS into DOCS/
+      - name: Stage README + optional AGENTS into DOCS/
         run: |
+          set -euo pipefail
           mkdir -p DOCS
+          test -f README.md
           cp README.md DOCS/README.md
-          cp AGENTS.md DOCS/AGENTS.md
+          if [[ -f AGENTS.md ]]; then
+            cp AGENTS.md DOCS/AGENTS.md
+          else
+            rm -f DOCS/AGENTS.md
+            echo "AGENTS.md is absent; skipping optional agent guide."
+          fi
 
       - name: Regenerate all book pages
         run: python3 scripts/generate-book-pages.py .
@@ -84,11 +91,18 @@ jobs:
       - name: Install dependencies
         run: pip install pyyaml --quiet
 
-      - name: Stage README + AGENTS into DOCS/
+      - name: Stage README + optional AGENTS into DOCS/
         run: |
+          set -euo pipefail
           mkdir -p DOCS
+          test -f README.md
           cp README.md DOCS/README.md
-          cp AGENTS.md DOCS/AGENTS.md
+          if [[ -f AGENTS.md ]]; then
+            cp AGENTS.md DOCS/AGENTS.md
+          else
+            rm -f DOCS/AGENTS.md
+            echo "AGENTS.md is absent; skipping optional agent guide."
+          fi
 
       - name: Regenerate all book pages
         run: python3 scripts/generate-book-pages.py .
