@@ -30,7 +30,7 @@ set -uo pipefail
 : "${GH_TOKEN:?GH_TOKEN is required}"
 : "${GITHUB_OWNER:=Interested-Deving-1896}"
 
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 REPO_FILTER="${REPO_FILTER:-}"
 
 GH_API="https://api.github.com"
@@ -184,6 +184,10 @@ ai_section() {
 
 update_repo_metadata() {
   local owner="$1" repo="$2" context="$3"
+  if [[ "$DRY_RUN" == "true" ]]; then
+    info "  [DRY_RUN] would update description and topics for ${owner}/${repo}"
+    return 0
+  fi
   local desc_oneliner topics_raw
 
   desc_oneliner=$(llm_ask "$SYSTEM_PROMPT" \
