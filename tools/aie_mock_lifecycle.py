@@ -202,7 +202,7 @@ class MockAIEProvider:
             if existing.state == "cleaned":
                 raise LifecycleError("cleaned lease identifiers cannot be reused")
             if existing.state == "expired":
-                raise LifecycleError("expired lease identifiers cannot be reused")
+                raise LifecycleError("existing lease has expired; expired lease identifiers cannot be reused")
             if existing.expires_at <= now and existing.state not in {"cancelled", "cleanup_failed"}:
                 existing.state = "expired"
                 self._record_expiry(existing, now)
