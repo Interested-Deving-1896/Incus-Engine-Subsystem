@@ -29,6 +29,26 @@ class MockLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(LifecycleError, "different target"):
             self.provider.provision("job-123", digest_bytes(b"other"), now=20, lease_seconds=30)
 
+    def test_repeated_provision_rejects_expired_lease(self):
+        provider = MockAIEProvider()
+        target = digest_bytes(b"expiring-target")
+        lease = provider.provision("job-expiring", target, now=10, lease_seconds=10)
+
+        with self.assertRaisesRegex(LifecycleError, "existing lease has expired"):
+            provider.provision("job-expiring", target, now=20, lease_seconds=10)
+        self.assertEqual(lease.state, "expired")
+        self.assertEqual(
+            [event["event"] for event in lease.evidence].count("lease_expired"),
+            1,
+        )
+
+        with self.assertRaisesRegex(LifecycleError, "existing lease has expired"):
+            provider.provision("job-expiring", target, now=21, lease_seconds=10)
+        self.assertEqual(
+            [event["event"] for event in lease.evidence].count("lease_expired"),
+            1,
+        )
+
     def test_export_requires_successful_execution(self):
         with self.assertRaisesRegex(LifecycleError, "successful execution"):
             self.provider.export(self.lease.lease_id, self.artifact, now=11)
