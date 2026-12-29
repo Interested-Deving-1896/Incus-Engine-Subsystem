@@ -72,6 +72,12 @@ on:
         description: "Poll and report without dispatching"
         required: false
         type: boolean
+        default: true
+
+      authorize_dispatch:
+        description: "Explicitly authorize dispatching the named target workflow when quota recovers"
+        required: false
+        type: boolean
         default: false
 
       mode:
@@ -155,7 +161,7 @@ jobs:
           # with a short timeout — no dispatch target, just log quota state.
           MODE: ${{ github.event_name == 'workflow_run' && 'quota' || inputs.mode || 'quota' }}
           # quota mode
-          TARGET_WORKFLOW: ${{ github.event_name == 'workflow_run' && '' || inputs.target_workflow || '' }}
+          TARGET_WORKFLOW: ${{ github.event_name == 'workflow_run' && '' || (inputs.authorize_dispatch == true && inputs.dry_run == false && inputs.target_workflow || '') }}
           TARGET_INPUTS: ${{ inputs.target_inputs || '{}' }}
           TARGET_REF: ${{ inputs.target_ref || 'main' }}
           MIN_QUOTA: ${{ inputs.min_quota || '2000' }}
@@ -163,7 +169,7 @@ jobs:
           MIN_POLL_SEC: "30"
           MAX_POLL_SEC: "300"
           TIMEOUT_MIN: ${{ github.event_name == 'workflow_run' && '30' || inputs.timeout_min || '170' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ !(inputs.authorize_dispatch == true && inputs.dry_run == false) }}
           # watch mode
           WATCH_WORKFLOW: ${{ inputs.watch_workflow || '' }}
           WATCH_UNTIL: ${{ inputs.watch_until || 'completed' }}
