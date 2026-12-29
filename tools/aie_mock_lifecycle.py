@@ -201,6 +201,8 @@ class MockAIEProvider:
                 raise LifecycleError("job_id is already bound to a different target digest")
             if existing.state == "cleaned":
                 raise LifecycleError("cleaned lease identifiers cannot be reused")
+            if existing.state == "expired":
+                raise LifecycleError("existing lease has expired; expired lease identifiers cannot be reused")
             if existing.expires_at <= now and existing.state not in {"cancelled", "cleanup_failed"}:
                 existing.state = "expired"
                 self._record_expiry(existing, now)
@@ -238,6 +240,8 @@ class MockAIEProvider:
             raise LifecycleError("unknown lease")
         if lease.state == "cleaned":
             return lease
+        if lease.state == "expired":
+            raise LifecycleError("cannot cancel an expired lease")
         if lease.state == "cleanup_failed":
             raise LifecycleError("cannot cancel lease while cleanup is pending")
         if lease.state != "cancelled":
@@ -277,7 +281,7 @@ class MockAIEProvider:
         lease = self.leases.get(lease_id)
         if lease is None:
             raise LifecycleError("unknown lease")
-        if lease.state in {"cancelled", "cleaned", "cleanup_failed", "execution_failed"}:
+        if lease.state in {"cancelled", "cleaned", "cleanup_failed", "execution_failed", "expired"}:
             raise LifecycleError(f"lease is not executable in state {lease.state}")
         if lease.expires_at <= now:
             lease.state = "expired"

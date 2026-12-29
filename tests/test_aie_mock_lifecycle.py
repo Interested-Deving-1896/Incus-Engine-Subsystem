@@ -110,6 +110,23 @@ class MockLifecycleTests(unittest.TestCase):
         self.assertEqual(len(expiry_events), 1)
         self.assertEqual(expiry_events[0]["at"], 70)
 
+    def test_expired_lease_cannot_be_reactivated_by_clock_rollback(self):
+        with self.assertRaisesRegex(LifecycleError, "expired"):
+            self.provider.execute(self.lease.lease_id, {"success": True}, now=70)
+
+        with self.assertRaisesRegex(LifecycleError, "state expired"):
+            self.provider.execute(self.lease.lease_id, {"success": True}, now=69)
+        with self.assertRaisesRegex(LifecycleError, "expired lease identifiers cannot be reused"):
+            self.provider.provision("job-123", self.target, now=69, lease_seconds=30)
+        with self.assertRaisesRegex(LifecycleError, "cannot cancel an expired lease"):
+            self.provider.cancel(self.lease.lease_id, now=69)
+
+        self.assertEqual(self.lease.state, "expired")
+        self.assertEqual(
+            [event["event"] for event in self.lease.evidence].count("lease_expired"),
+            1,
+        )
+
     def test_invalid_ids_digests_and_bounds_fail_closed(self):
         with self.assertRaises(LifecycleError):
             self.provider.provision("../host", self.target, now=0, lease_seconds=10)
