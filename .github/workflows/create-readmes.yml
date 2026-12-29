@@ -1,9 +1,7 @@
 name: Create Missing READMEs
 
+# Manual-only until repository writers have explicit approval.
 on:
-  schedule:
-    - cron: '8 15 * * *' # Daily at 15:08 UTC — moved from 07:08 to clear the Sunday flush window (06-12 UTC)
-  # Repo-creation completions are aggregated by workflow-completion-router.yml.
   workflow_dispatch:
     inputs:
       repo_filter:
@@ -11,7 +9,12 @@ on:
         required: false
         default: ""
       dry_run:
-        description: "Dry run — detect missing READMEs without creating them"
+        description: "Preview README and metadata changes without writing"
+        type: boolean
+        required: false
+        default: true
+      apply:
+        description: "Explicitly authorize README creation and repository metadata writes (requires dry_run=false)"
         type: boolean
         required: false
         default: false
@@ -71,7 +74,7 @@ jobs:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN }}
           GITHUB_OWNER: ${{ steps.fsa.outputs.github_owner }}
           REPO_FILTER: ${{ inputs.repo_filter || '' }}
-          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+          DRY_RUN: ${{ !(inputs.apply == true && inputs.dry_run == false) }}
           BUDGET_MINUTES: "55"
         run: bash scripts/create-readmes.sh
       - name: Write summary
