@@ -15,7 +15,7 @@
 #
 # Optional env vars:
 #   REPO_FILTER    — only process this repo name (blank = all)
-#   DRY_RUN        — true = report only, no deletions (default: false)
+#   DRY_RUN        — true = report only, no deletions (default: true)
 #   FORCE_DELETE   — true = also delete unmerged branches (default: false)
 #   KEEP_PATTERNS  — space-separated glob patterns to always keep
 #                    (default: "lts gh-pages main master")
@@ -27,7 +27,7 @@ set -uo pipefail
 : "${ORGS:?ORGS is required}"
 
 GH_API="https://api.github.com"
-DRY_RUN="${DRY_RUN:-false}"
+DRY_RUN="${DRY_RUN:-true}"
 FORCE_DELETE="${FORCE_DELETE:-false}"
 REPO_FILTER="${REPO_FILTER:-}"
 KEEP_PATTERNS="${KEEP_PATTERNS:-lts gh-pages main master}"
