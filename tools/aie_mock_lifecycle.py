@@ -7,17 +7,38 @@ cleanup behavior can be tested without sleeps or timers.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+import copy
 import hashlib
 import re
 from typing import Any
 
 _SHA256 = re.compile(r"^sha256:[0-9a-f]{64}$")
 _JOB_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+_SENSITIVE_KEY = re.compile(
+    r"(?:token|password|passwd|secret|credential|authorization|private[_-]?key|api[_-]?key)",
+    re.IGNORECASE,
+)
+_REDACTED = "[REDACTED]"
 
 
 class LifecycleError(ValueError):
     """Raised when a requested lifecycle transition is not permitted."""
+
+
+def _redact(value: Any) -> Any:
+    """Return a copy with secret-bearing mapping values removed."""
+    if isinstance(value, dict):
+        return {
+            key: _REDACTED if isinstance(key, str) and _SENSITIVE_KEY.search(key)
+            else _redact(item)
+            for key, item in value.items()
+        }
+    if isinstance(value, list):
+        return [_redact(item) for item in value]
+    if isinstance(value, tuple):
+        return [_redact(item) for item in value]
+    return copy.deepcopy(value)
 
 
 @dataclass
@@ -35,7 +56,9 @@ class Lease:
 
 
 class MockAIEProvider:
-    """In-memory lease-bound lifecycle with idempotent cleanup semantics."""
+    """In-memory lease-bound lifecycle with restart and cleanup semantics."""
+
+    SNAPSHOT_VERSION = 1
 
     def __init__(self) -> None:
         self.leases: dict[str, Lease] = {}
@@ -45,12 +68,60 @@ class MockAIEProvider:
         if not isinstance(value, str) or not _SHA256.fullmatch(value):
             raise LifecycleError(f"{field_name} must be sha256 followed by 64 lowercase hex characters")
 
+    @staticmethod
+    def _validate_time(now: int) -> None:
+        if isinstance(now, bool) or not isinstance(now, int) or now < 0:
+            raise LifecycleError("now must be a non-negative integer")
+
+    def snapshot(self) -> dict[str, Any]:
+        """Return a JSON-compatible, secret-redacted controller checkpoint."""
+        return {
+            "schema_version": self.SNAPSHOT_VERSION,
+            "leases": [_redact(asdict(lease)) for lease in self.leases.values()],
+        }
+
+    @classmethod
+    def restore(cls, snapshot: dict[str, Any]) -> "MockAIEProvider":
+        """Restore a controller from a validated checkpoint without side effects."""
+        if not isinstance(snapshot, dict) or set(snapshot) != {"schema_version", "leases"}:
+            raise LifecycleError("snapshot must contain only schema_version and leases")
+        if snapshot["schema_version"] != cls.SNAPSHOT_VERSION:
+            raise LifecycleError("unsupported snapshot schema_version")
+        entries = snapshot["leases"]
+        if not isinstance(entries, list):
+            raise LifecycleError("snapshot leases must be a list")
+        provider = cls()
+        for entry in entries:
+            if not isinstance(entry, dict):
+                raise LifecycleError("snapshot lease entries must be objects")
+            try:
+                lease = Lease(**copy.deepcopy(entry))
+            except (TypeError, ValueError) as exc:
+                raise LifecycleError("snapshot contains an invalid lease") from exc
+            if (not isinstance(lease.lease_id, str) or not isinstance(lease.job_id, str)
+                    or lease.lease_id != f"lease-{lease.job_id}"
+                    or not _JOB_ID.fullmatch(lease.job_id)):
+                raise LifecycleError("snapshot contains an invalid lease identity")
+            cls._validate_digest(lease.target_digest, "target_digest")
+            if isinstance(lease.expires_at, bool) or not isinstance(lease.expires_at, int) or lease.expires_at < 0:
+                raise LifecycleError("snapshot contains an invalid expiry")
+            if lease.lease_id in provider.leases:
+                raise LifecycleError("snapshot contains duplicate lease identifiers")
+            if lease.state not in {"provisioned", "executed", "execution_failed", "exported",
+                                   "cancelled", "expired", "cleanup_failed", "cleaned"}:
+                raise LifecycleError("snapshot contains an invalid lease state")
+            if lease.artifact_digest is not None:
+                cls._validate_digest(lease.artifact_digest, "artifact_digest")
+            if not isinstance(lease.evidence, list) or not all(isinstance(item, dict) for item in lease.evidence):
+                raise LifecycleError("snapshot contains invalid evidence")
+            provider.leases[lease.lease_id] = lease
+        return provider
+
     def provision(self, job_id: str, target_digest: str, now: int, lease_seconds: int) -> Lease:
         if not isinstance(job_id, str) or not _JOB_ID.fullmatch(job_id):
             raise LifecycleError("job_id must be a bounded identifier")
         self._validate_digest(target_digest, "target_digest")
-        if isinstance(now, bool) or not isinstance(now, int) or now < 0:
-            raise LifecycleError("now must be a non-negative integer")
+        self._validate_time(now)
         if isinstance(lease_seconds, bool) or not isinstance(lease_seconds, int) or not 1 <= lease_seconds <= 86400:
             raise LifecycleError("lease_seconds must be between 1 and 86400")
         lease_id = f"lease-{job_id}"
@@ -72,7 +143,7 @@ class MockAIEProvider:
             raise LifecycleError(f"cannot execute lease in state {lease.state}")
         if not isinstance(result, dict) or not isinstance(result.get("success"), bool):
             raise LifecycleError("result must contain a boolean success field")
-        lease.execution_result = dict(result)
+        lease.execution_result = _redact(result)
         lease.state = "executed" if result["success"] else "execution_failed"
         lease.evidence.append({"event": lease.state, "at": now})
         return lease
@@ -87,6 +158,7 @@ class MockAIEProvider:
         return lease
 
     def cancel(self, lease_id: str, now: int) -> Lease:
+        self._validate_time(now)
         lease = self.leases.get(lease_id)
         if lease is None:
             raise LifecycleError("unknown lease")
@@ -98,6 +170,7 @@ class MockAIEProvider:
         return lease
 
     def cleanup(self, lease_id: str, now: int, *, fail: bool = False) -> Lease:
+        self._validate_time(now)
         lease = self.leases.get(lease_id)
         if lease is None:
             raise LifecycleError("unknown lease")
@@ -115,8 +188,7 @@ class MockAIEProvider:
         return lease
 
     def reconcile_expired(self, now: int) -> list[Lease]:
-        if isinstance(now, bool) or not isinstance(now, int) or now < 0:
-            raise LifecycleError("now must be a non-negative integer")
+        self._validate_time(now)
         reconciled = []
         for lease in self.leases.values():
             if lease.state != "cleaned" and lease.expires_at <= now:
@@ -125,13 +197,12 @@ class MockAIEProvider:
         return reconciled
 
     def _active(self, lease_id: str, now: int) -> Lease:
+        self._validate_time(now)
         lease = self.leases.get(lease_id)
         if lease is None:
             raise LifecycleError("unknown lease")
         if lease.state in {"cancelled", "cleaned", "cleanup_failed", "execution_failed"}:
             raise LifecycleError(f"lease is not executable in state {lease.state}")
-        if isinstance(now, bool) or not isinstance(now, int) or now < 0:
-            raise LifecycleError("now must be a non-negative integer")
         if lease.expires_at <= now:
             lease.state = "expired"
             lease.evidence.append({"event": "lease_expired", "at": now})

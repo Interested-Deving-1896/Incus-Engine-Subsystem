@@ -77,6 +77,40 @@ class MockLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(LifecycleError, "cannot be reused"):
             self.provider.provision("job-123", self.target, now=12, lease_seconds=30)
 
+    def test_controller_restart_preserves_lease_and_idempotency(self):
+        self.provider.execute(self.lease.lease_id, {"success": True}, now=11)
+        restored = MockAIEProvider.restore(self.provider.snapshot())
+        self.assertEqual(restored.leases[self.lease.lease_id].state, "executed")
+        again = restored.provision("job-123", self.target, now=12, lease_seconds=20)
+        self.assertEqual(again.lease_id, self.lease.lease_id)
+        self.assertEqual(len(restored.leases), 1)
+        restored.export(self.lease.lease_id, self.artifact, now=13)
+        self.assertEqual(restored.leases[self.lease.lease_id].artifact_digest, self.artifact)
+
+    def test_snapshot_rejects_unknown_schema_and_duplicate_leases(self):
+        with self.assertRaisesRegex(LifecycleError, "schema_version"):
+            MockAIEProvider.restore({"schema_version": 99, "leases": []})
+        snapshot = self.provider.snapshot()
+        snapshot["leases"].append(dict(snapshot["leases"][0]))
+        with self.assertRaisesRegex(LifecycleError, "duplicate"):
+            MockAIEProvider.restore(snapshot)
+
+    def test_execution_and_checkpoint_redact_secret_fields_recursively(self):
+        self.provider.execute(
+            self.lease.lease_id,
+            {"success": True, "access_token": "top-secret",
+             "metadata": {"Authorization": "Bearer secret", "safe": "visible"}},
+            now=11,
+        )
+        snapshot = self.provider.snapshot()
+        restored = MockAIEProvider.restore(snapshot)
+        result = restored.leases[self.lease.lease_id].execution_result
+        self.assertEqual(result["access_token"], "[REDACTED]")
+        self.assertEqual(result["metadata"]["Authorization"], "[REDACTED]")
+        self.assertEqual(result["metadata"]["safe"], "visible")
+        self.assertNotIn("top-secret", repr(snapshot))
+        self.assertNotIn("Bearer secret", repr(snapshot))
+
 
 if __name__ == "__main__":
     unittest.main()
