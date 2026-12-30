@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IES Error v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "contract_version",
+    "error"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "code",
+        "message",
+        "retryable"
+      ],
+      "properties": {
+        "code": {
+          "enum": [
+            "AUTHENTICATION_REQUIRED",
+            "AUTHORIZATION_DENIED",
+            "CAPABILITY_UNAVAILABLE",
+            "CAPABILITY_UNSUPPORTED",
+            "CONTRACT_VERSION_UNSUPPORTED",
+            "INVALID_REQUEST",
+            "RESOURCE_NOT_FOUND",
+            "RESOURCE_CONFLICT",
+            "IDEMPOTENCY_CONFLICT",
+            "OPERATION_TIMEOUT",
+            "OPERATION_CANCELLED",
+            "PROVIDER_UNAVAILABLE",
+            "INTERNAL_ERROR"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 2048
+        },
+        "retryable": {
+          "type": "boolean"
+        },
+        "request_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "details": {
+          "type": "object",
+          "additionalProperties": true
+        }
+      }
+    }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/error.schema.json"
+}

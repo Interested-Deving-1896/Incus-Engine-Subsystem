@@ -17,6 +17,14 @@ This repository is the integration and architecture entry point for the Incus pl
 
 The machine-readable registry is maintained in [components.yml](components.yml). The initial Python Incus runtime provider is published under [runtime/python](runtime/python/README.md).
 
+## Offline runtime and AIE contracts
+
+The draft [IES Runtime Contract v1](docs/runtime-contract-v1.md) defines provider discovery, capability negotiation, authorization boundaries, idempotency, cancellation, errors, and evidence/readback. Its JSON Schemas and fixtures are validated offline; it does not declare the existing Python runtime provider conformant to this contract.
+
+The [agnostic Incus OS target contract](docs/agnostic-incus-os-provider-contract.md) and [target descriptor](docs/agnostic-incus-target-descriptor.md) define immutable, OS-family-neutral target inputs and a side-effect-free planner. The planner can report whether a declared provider capability manifest matches a target; it does not provision a guest or prove that a target boots.
+
+The [disposable Incus admission policy](docs/aie-incus-disposable-provider-admission.md) is deliberately fail-closed. The included admission evaluator and mock lifecycle are offline test components only: they do not connect to Incus, create instances, execute workloads, or clean up host resources. Live provider activation remains disabled and requires a separately designated disposable Incus environment, scoped credentials, quotas, cleanup authority, and independent qualification.
+
 ## Integration principles
 
 - **Repository ownership stays explicit.** Each component repository remains independently versioned and is the source of truth for its implementation.
