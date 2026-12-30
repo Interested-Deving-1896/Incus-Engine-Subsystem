@@ -111,6 +111,32 @@ class MockLifecycleTests(unittest.TestCase):
         self.assertNotIn("top-secret", repr(snapshot))
         self.assertNotIn("Bearer secret", repr(snapshot))
 
+    def test_snapshot_rejects_malformed_lease_fields_and_schema_type(self):
+        snapshot = self.provider.snapshot()
+        snapshot["schema_version"] = True
+        with self.assertRaisesRegex(LifecycleError, "schema_version"):
+            MockAIEProvider.restore(snapshot)
+
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["cleanup_attempts"] = True
+        with self.assertRaisesRegex(LifecycleError, "cleanup_attempts"):
+            MockAIEProvider.restore(snapshot)
+
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["unexpected"] = "ignored"
+        with self.assertRaisesRegex(LifecycleError, "invalid shape"):
+            MockAIEProvider.restore(snapshot)
+
+    def test_restore_reapplies_redaction_to_untrusted_checkpoint(self):
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["execution_result"] = {
+            "success": True, "nested": {"api_key": "must-not-survive"}
+        }
+        restored = MockAIEProvider.restore(snapshot)
+        result = restored.leases[self.lease.lease_id].execution_result
+        self.assertEqual(result["nested"]["api_key"], "[REDACTED]")
+        self.assertNotIn("must-not-survive", repr(restored.snapshot()))
+
 
 if __name__ == "__main__":
     unittest.main()
