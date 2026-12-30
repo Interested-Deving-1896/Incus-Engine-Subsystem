@@ -5,7 +5,6 @@ on:
     paths:
       - schemas/agnostic-incus-target.schema.json
       - schemas/aie-incus-disposable-policy.schema.json
-      - schemas/aie-incus-disposable-policy.schema.json
       - tools/validate-aie-target.py
       - tools/plan-aie-target.py
       - tools/aie_incus_admission.py
@@ -28,16 +27,19 @@ on:
       - schemas/agnostic-incus-target.schema.json
       - schemas/aie-incus-disposable-policy.schema.json
       - tools/validate-aie-target.py
+      - tools/plan-aie-target.py
       - tools/aie_incus_admission.py
       - tools/aie_mock_lifecycle.py
       - tests/test_validate_aie_target.py
       - tests/test_aie_target_schema.py
+      - tests/test_plan_aie_target.py
       - tests/test_aie_incus_admission.py
       - tests/test_aie_mock_lifecycle.py
       - tests/fixtures/kde-neon-user-noble-target.json
       - docs/agnostic-incus-target-descriptor.md
       - docs/agnostic-incus-os-provider-contract.md
       - docs/aie-incus-disposable-provider-admission.md
+      - examples/bdfs-provider-capabilities.example.json
       - examples/aie-incus-disposable-policy.example.json
       - .github/workflows/validate-aie-target.yml
 
