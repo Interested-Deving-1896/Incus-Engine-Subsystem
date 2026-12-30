@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "IES Runtime Descriptor v1",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "contract_version",
+    "provider_id",
+    "provider_version",
+    "service_state",
+    "capabilities_path",
+    "transports"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "1.0.0"
+    },
+    "provider_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "provider_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "service_state": {
+      "enum": [
+        "ready",
+        "degraded",
+        "maintenance",
+        "unavailable"
+      ]
+    },
+    "capabilities_path": {
+      "const": "/v1/capabilities"
+    },
+    "transports": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "kind",
+          "endpoint"
+        ],
+        "properties": {
+          "kind": {
+            "enum": [
+              "https-json",
+              "unix-domain-socket-json"
+            ]
+          },
+          "endpoint": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2048
+          },
+          "tls_required": {
+            "type": "boolean"
+          },
+          "peer_credentials_required": {
+            "type": "boolean"
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "https-json"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "tls_required"
+              ],
+              "properties": {
+                "tls_required": {
+                  "const": true
+                }
+              }
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "kind": {
+                  "const": "unix-domain-socket-json"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            },
+            "then": {
+              "required": [
+                "peer_credentials_required"
+              ],
+              "properties": {
+                "peer_credentials_required": {
+                  "const": true
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    "documentation_url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "issued_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "expires_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "$id": "https://ies.invalid/schemas/runtime/v1/runtime-descriptor.schema.json"
+}
