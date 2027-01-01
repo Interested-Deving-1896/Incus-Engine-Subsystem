@@ -1,0 +1,13 @@
+{
+  "schemaVersion": "1.0.0",
+  "requestId": "9d8e8a74-2db0-43d7-ae1b-785d6e9f27b1",
+  "principalId": "7f7e2a30-71b4-4cc7-9d5c-5b7b80d0bfc3",
+  "principalRevision": 1,
+  "authorityId": "bdfs-identity-authority",
+  "targetId": "guest-windows-01",
+  "direction": "authority-to-target",
+  "mode": "plan",
+  "requestedFields": ["displayName", "preferredUsername"],
+  "policyRef": "policy:example-read-only-v1",
+  "dryRun": true
+}
