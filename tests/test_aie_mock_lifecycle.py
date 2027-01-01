@@ -172,6 +172,30 @@ class MockLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(LifecycleError, "unexpected cleanup error"):
             MockAIEProvider.restore(snapshot)
 
+    def test_restore_rejects_boolean_schema_version_and_unknown_fields(self):
+        snapshot = self.provider.snapshot()
+        snapshot["schema_version"] = True
+        with self.assertRaisesRegex(LifecycleError, "schema_version"):
+            MockAIEProvider.restore(snapshot)
+
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["unexpected"] = "must-not-be-ignored"
+        with self.assertRaisesRegex(LifecycleError, "invalid shape"):
+            MockAIEProvider.restore(snapshot)
+
+    def test_restore_redacts_secret_fields_from_untrusted_checkpoint(self):
+        self.provider.execute(
+            self.lease.lease_id,
+            {"success": True, "safe": "ok"},
+            now=11,
+        )
+        snapshot = self.provider.snapshot()
+        snapshot["leases"][0]["execution_result"]["api_key"] = "untrusted-secret"
+        restored = MockAIEProvider.restore(snapshot)
+        result = restored.leases[self.lease.lease_id].execution_result
+        self.assertEqual(result["api_key"], "[REDACTED]")
+        self.assertNotIn("untrusted-secret", repr(restored.snapshot()))
+
     def test_restore_sanitizes_untrusted_execution_checkpoint(self):
         self.provider.execute(
             self.lease.lease_id,
