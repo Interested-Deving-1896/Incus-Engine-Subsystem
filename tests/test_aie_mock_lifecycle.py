@@ -29,6 +29,26 @@ class MockLifecycleTests(unittest.TestCase):
         with self.assertRaisesRegex(LifecycleError, "different target"):
             self.provider.provision("job-123", digest_bytes(b"other"), now=20, lease_seconds=30)
 
+    def test_repeated_provision_rejects_expired_lease(self):
+        provider = MockAIEProvider()
+        target = digest_bytes(b"expiring-target")
+        lease = provider.provision("job-expiring", target, now=10, lease_seconds=10)
+
+        with self.assertRaisesRegex(LifecycleError, "existing lease has expired"):
+            provider.provision("job-expiring", target, now=20, lease_seconds=10)
+        self.assertEqual(lease.state, "expired")
+        self.assertEqual(
+            [event["event"] for event in lease.evidence].count("lease_expired"),
+            1,
+        )
+
+        with self.assertRaisesRegex(LifecycleError, "existing lease has expired"):
+            provider.provision("job-expiring", target, now=21, lease_seconds=10)
+        self.assertEqual(
+            [event["event"] for event in lease.evidence].count("lease_expired"),
+            1,
+        )
+
     def test_export_requires_successful_execution(self):
         with self.assertRaisesRegex(LifecycleError, "successful execution"):
             self.provider.export(self.lease.lease_id, self.artifact, now=11)
@@ -58,6 +78,20 @@ class MockLifecycleTests(unittest.TestCase):
         self.assertEqual(len(expired), 1)
         self.assertEqual(expired[0].state, "cleaned")
         self.assertIn("lease_expired", [e["event"] for e in expired[0].evidence])
+
+    def test_cancel_cannot_hide_failed_cleanup_and_checkpoint_remains_valid(self):
+        failed = self.provider.cleanup(self.lease.lease_id, now=11, fail=True)
+        with self.assertRaisesRegex(LifecycleError, "cleanup is pending"):
+            self.provider.cancel(self.lease.lease_id, now=12)
+        self.assertEqual(failed.state, "cleanup_failed")
+        self.assertEqual(failed.cleanup_error, "simulated_cleanup_failure")
+
+        restored = MockAIEProvider.restore(self.provider.snapshot())
+        restored_lease = restored.leases[self.lease.lease_id]
+        self.assertEqual(restored_lease.state, "cleanup_failed")
+        recovered = restored.cleanup(self.lease.lease_id, now=13)
+        self.assertEqual(recovered.state, "cleaned")
+        self.assertEqual(recovered.cleanup_attempts, 2)
 
     def test_expired_lease_cannot_execute(self):
         with self.assertRaisesRegex(LifecycleError, "expired"):

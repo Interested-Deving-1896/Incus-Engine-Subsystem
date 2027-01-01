@@ -195,6 +195,11 @@ class MockAIEProvider:
                 raise LifecycleError("job_id is already bound to a different target digest")
             if existing.state == "cleaned":
                 raise LifecycleError("cleaned lease identifiers cannot be reused")
+            if existing.expires_at <= now and existing.state not in {"cancelled", "cleanup_failed"}:
+                existing.state = "expired"
+                if not existing.evidence or existing.evidence[-1].get("event") != "lease_expired":
+                    existing.evidence.append({"event": "lease_expired", "at": now})
+                raise LifecycleError("existing lease has expired")
             return existing
         lease = Lease(lease_id, job_id, target_digest, now + lease_seconds)
         lease.evidence.append({"event": "provisioned", "at": now, "target_digest": target_digest})
@@ -228,6 +233,8 @@ class MockAIEProvider:
             raise LifecycleError("unknown lease")
         if lease.state == "cleaned":
             return lease
+        if lease.state == "cleanup_failed":
+            raise LifecycleError("cannot cancel lease while cleanup is pending")
         if lease.state != "cancelled":
             lease.state = "cancelled"
             lease.evidence.append({"event": "cancelled", "at": now})
